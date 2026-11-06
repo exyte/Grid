@@ -885,6 +885,7 @@ Grid didn't update titleText even if it's changed.
 Grid is available under the MIT license. See the LICENSE file for more info.
 
 ## Our other open source SwiftUI libraries
+[LazyCustomLayout](https://github.com/exyte/LazyCustomLayout) - A custom layout protocol for SwiftUI, powered by a lazy scroll view   
 [PopupView](https://github.com/exyte/PopupView) - Toasts and popups library    
 [AnchoredPopup](https://github.com/exyte/AnchoredPopup) - Anchored Popup grows "out" of a trigger view (similar to Hero animation)    
 [ScalingHeaderScrollView](https://github.com/exyte/ScalingHeaderScrollView) - A scroll view with a sticky header which shrinks as you scroll    

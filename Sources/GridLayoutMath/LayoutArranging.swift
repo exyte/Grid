@@ -34,7 +34,7 @@ extension LayoutArranging {
     let flow = task.flow
     let packing = task.packing
     var arrangedItems: [ArrangedItem] = []
-    var occupiedIndices: [GridIndex] = []
+    var occupiedIndices: Set<GridIndex> = []
     var growingTracksCount = 0
 
     var items: [ArrangementInfo] =
@@ -84,7 +84,7 @@ extension LayoutArranging {
     _ items: inout [ArrangementInfo],
     flow: GridFlow,
     fixedTracksCount: Int,
-    occupiedIndices: inout [GridIndex],
+    occupiedIndices: inout Set<GridIndex>,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     var result: [ArrangedItem] = []
@@ -118,7 +118,7 @@ extension LayoutArranging {
         items[itemIndex...itemIndex] = [.init(gridElement: prevItem.gridElement, start: GridStart.default, span: prevItem.span)]
         return
       }
-      occupiedIndices.appendPointsFrom(index: staticItem.start, span: staticItem.span)
+      occupiedIndices.insertPointsFrom(index: staticItem.start, span: staticItem.span)
       let arrangedItem = ArrangedItem(
         item: staticItem.item,
         startIndex: staticItem.start,
@@ -135,7 +135,7 @@ extension LayoutArranging {
     _ items: inout [ArrangementInfo],
     flow: GridFlow,
     fixedTracksCount: Int,
-    occupiedIndices: inout [GridIndex],
+    occupiedIndices: inout Set<GridIndex>,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     var result: [ArrangedItem] = []
@@ -178,7 +178,7 @@ extension LayoutArranging {
           currentIndex = nextIndex
         }
 
-        occupiedIndices.appendPointsFrom(index: currentIndex, span: semiStaticItem.span)
+        occupiedIndices.insertPointsFrom(index: currentIndex, span: semiStaticItem.span)
         let arrangedItem = ArrangedItem(
           item: semiStaticItem.item,
           startIndex: currentIndex,
@@ -197,7 +197,7 @@ extension LayoutArranging {
     flow: GridFlow,
     fixedTracksCount: Int,
     packing: GridPacking,
-    occupiedIndices: inout [GridIndex],
+    occupiedIndices: inout Set<GridIndex>,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     // Arrange dynamic items
@@ -221,7 +221,7 @@ extension LayoutArranging {
         )!
       }
 
-      occupiedIndices.appendPointsFrom(index: currentIndex, span: spanPreference.span)
+      occupiedIndices.insertPointsFrom(index: currentIndex, span: spanPreference.span)
       let arrangedItem = ArrangedItem(
         item: spanPreference.gridElement,
         startIndex: currentIndex,
@@ -299,7 +299,7 @@ fileprivate extension GridIndex {
   }
 }
 
-fileprivate extension Array where Element == GridIndex {
+fileprivate extension Set where Element == GridIndex {
   func contains(_ startIndex: GridIndex, span: GridSpan) -> Bool {
     for row in startIndex.row..<startIndex.row + span.row {
       for column in startIndex.column..<startIndex.column + span.column {
@@ -311,10 +311,10 @@ fileprivate extension Array where Element == GridIndex {
     return false
   }
 
-  mutating func appendPointsFrom(index: GridIndex, span: GridSpan) {
+  mutating func insertPointsFrom(index: GridIndex, span: GridSpan) {
     for row in index.row..<index.row + span.row {
       for column in index.column..<index.column + span.column {
-        self.append(GridIndex(column: column, row: row))
+        self.insert(GridIndex(column: column, row: row))
       }
     }
   }

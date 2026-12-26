@@ -87,6 +87,20 @@ class ArrangingTest: XCTestCase {
         ]))
     }
 
+    func testPerformanceTaskUsesAll100PerformanceElements() {
+        let task = ArrangingTask(itemsInfo: perfomanceArrangementsInfo,
+                                 tracks: .init(repeating: .fr(1), count: fixedPerfomanceTracksCount),
+                                 flow: .rows,
+                                 packing: .sparse)
+
+        XCTAssertEqual(task.itemsInfo.count, 100)
+        guard task.itemsInfo.count == 100 else { return }
+
+        // Both fixtures reuse numeric IDs, so compare the original elements' UUIDs.
+        XCTAssertEqual(task.itemsInfo.map { $0.gridElement.debugID },
+                       perfomanceGridElements.map { $0.debugID })
+    }
+
     func testArrangementSparsePerformance() throws {
         let task = ArrangingTask(itemsInfo: perfomanceArrangementsInfo,
                                  tracks: .init(repeating: .fr(1), count: fixedPerfomanceTracksCount),

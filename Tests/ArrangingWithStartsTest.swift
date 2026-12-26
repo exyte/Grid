@@ -83,3 +83,68 @@ class ArrangingWithStartsTest: XCTestCase {
         ]))
     }
 }
+
+final class ExplicitStartSpanTests: XCTestCase {
+    private struct Layout: LayoutArranging, LayoutPositioning {}
+    private let layout = Layout()
+    private let tracks: [GridTrack] = 3
+    private let element = GridElement(AnyView(EmptyView()), id: AnyHashable(0))
+
+    private func arrangements(flow: GridFlow, packing: GridPacking)
+        -> (partial: LayoutArrangement, explicit: LayoutArrangement) {
+        let span: GridSpan = flow == .rows ? [2, 1] : [1, 2]
+        func arrange(_ start: GridStart) -> LayoutArrangement {
+            let item = ArrangementInfo(gridElement: element, start: start, span: span)
+            return layout.arrange(task: ArrangingTask(itemsInfo: [item], tracks: tracks,
+                                                      flow: flow, packing: packing))
+        }
+        return (arrange(flow == .rows ? [2, nil] : [nil, 2]),
+                arrange(flow == .rows ? [2, 0] : [0, 2]))
+    }
+
+    func testExplicitStartClipsSpanLikePartialStartOnLastTrack() {
+        for flow in [GridFlow.rows, .columns] {
+            let index: GridIndex = flow == .rows ? [2, 0] : [0, 2]
+            let expected = ArrangedItem(gridElement: element, startIndex: index, endIndex: index)
+            for packing in [GridPacking.sparse, .dense] {
+                let pair = arrangements(flow: flow, packing: packing)
+                XCTAssertEqual(pair.partial.items, [expected], "\(flow), \(packing)")
+                XCTAssertEqual(pair.explicit, pair.partial, "\(flow), \(packing)")
+            }
+        }
+    }
+
+    func testPositioningOnLastTrack() {
+        for flow in [GridFlow.rows, .columns] {
+            for packing in [GridPacking.sparse, .dense] {
+                let pair = arrangements(flow: flow, packing: packing)
+                checkPositioning(pair.partial, flow: flow, context: "partial, \(flow), \(packing)")
+                checkPositioning(pair.explicit, flow: flow, context: "explicit, \(flow), \(packing)")
+            }
+        }
+    }
+
+    private func checkPositioning(_ arrangement: LayoutArrangement, flow: GridFlow, context: String) {
+        // reposition slices the track array using inclusive endpoints.
+        for item in arrangement.items {
+            let start = item.startIndex[keyPath: flow.index(.fixed)]
+            let end = item.endIndex[keyPath: flow.index(.fixed)]
+            guard 0 <= start, start <= end, end < tracks.count else {
+                XCTFail("\(context): fixed range \(start)...\(end) outside \(tracks.indices)")
+                return
+            }
+        }
+
+        let measured = PositionedItem(bounds: CGRect(x: 0, y: 0, width: 40, height: 40), gridElement: element)
+        for mode in [GridContentMode.scroll, .fill] {
+            let task = PositioningTask(items: [measured], arrangement: arrangement,
+                                       boundingSize: CGSize(width: 300, height: 300),
+                                       tracks: tracks, contentMode: mode, flow: flow)
+            let growingSize: CGFloat = mode == .scroll ? 40 : 300
+            let expected = flow == .rows
+                ? CGRect(x: 200, y: 0, width: 100, height: growingSize)
+                : CGRect(x: 0, y: 200, width: growingSize, height: 100)
+            XCTAssertEqual(layout.reposition(task)[element]?.bounds, expected, "\(context), \(mode)")
+        }
+    }
+}

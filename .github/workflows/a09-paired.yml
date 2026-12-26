@@ -1,0 +1,70 @@
+name: A09 paired Release
+
+on:
+  pull_request:
+    branches: [test/a09-release-oracle]
+
+permissions:
+  contents: read
+
+jobs:
+  paired:
+    if: github.head_ref == 'perf/a09-occupancy-set'
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      BASE: b56e3cdbc8c197bec450b12f598a5c749a3bcae5
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.BASE }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          path: head
+          persist-credentials: false
+      - name: Verify revisions and identical harness
+        run: |
+          test "$(git -C base rev-parse HEAD)" = "$BASE"
+          test "$(git -C head rev-parse HEAD)" = "$HEAD_SHA"
+          for file in Tests/A09Tests.swift scripts/a09.sh scripts/check-a09.py; do
+            cmp "base/$file" "head/$file"
+          done
+      - name: Run oracle and paired pilots in both orders
+        shell: bash
+        run: |
+          for version in base head; do
+            bash "$version/scripts/a09.sh" oracle
+          done
+          for run in base/AB head/AB head/BA base/BA; do
+            version=${run%/*}
+            results="$version/build/a09-results"
+            bash "$version/scripts/a09.sh" pilot
+            mv "$results"/pilot.* "$results/${run#*/}"
+            python3 base/scripts/check-a09.py pilot "$results/${run#*/}/xctest.log"
+          done
+          tail -n +2 base/build/a09-results/oracle.*/environment.log > reference.log
+          for log in {base,head}/build/a09-results/*/environment.log; do
+            tail -n +2 "$log" | diff -u reference.log -
+          done
+      - name: Compare ordered pilot placements outside measurements
+        shell: bash
+        run: |
+          for version in base head; do
+            (cd "$version" && bash ../head/scripts/a09-placements.sh)
+          done
+          diff -u {base,head}/build/a09-results/placements.txt
+      - name: Save logs, settings, placements and test bundles
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: a09-paired-${{ github.run_attempt }}
+          path: |
+            base/build/a09-results/
+            head/build/a09-results/
+          retention-days: 7
+          if-no-files-found: error

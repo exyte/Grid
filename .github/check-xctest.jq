@@ -7,6 +7,8 @@
   "ArrangingTest/testArrangementDenseRows",
   "ArrangingTest/testArrangementSparsePerformance",
   "ArrangingTest/testArrangementSparseRows",
+  "ArrangingTest/testLargeGridStartsAndSpans",
+  "ArrangingTest/testOccupancySelection",
   "ArrangingTest/testPerformanceTaskUsesAll100PerformanceElements",
   "ArrangingWithStartsTest/testArrangementDenseRows",
   "ExplicitStartSpanTests/testCollisionOnLastTrackRestoresFullSpanForAutomaticPlacement",

@@ -45,7 +45,7 @@ class ArrangingTest: XCTestCase {
         ArrangementInfo(gridElement: $1, start: .default, span: spans[$0])
     }
     
-    private lazy var perfomanceArrangementsInfo: [ArrangementInfo] = gridElements.enumerated().map {
+    private lazy var perfomanceArrangementsInfo: [ArrangementInfo] = perfomanceGridElements.enumerated().map {
         ArrangementInfo(gridElement: $1, start: .default, span: perfomanceSpans[$0])
     }
 

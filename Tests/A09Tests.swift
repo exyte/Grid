@@ -81,9 +81,15 @@ final class A09Tests: XCTestCase {
     private func check(_ task: ArrangingTask, _ expected: LayoutArrangement) {
         let result = A09Arranger().arrange(task: task)
         checkShape(result, task)
-        // Synthesized equality compares both counts and the ordered array of
-        // (numeric element ID, inclusive start, inclusive end). UUIDs stay local.
-        XCTAssertEqual(result, expected, "\(task.flow) \(task.packing)")
+        XCTAssertEqual(result.columnsCount, expected.columnsCount)
+        XCTAssertEqual(result.rowsCount, expected.rowsCount)
+        XCTAssertEqual(result.items.count, expected.items.count)
+        for (index, pair) in zip(result.items, expected.items).enumerated() {
+            let context = "\(task.flow) \(task.packing) output[\(index)]"
+            XCTAssertEqual(pair.0.gridElement.id, pair.1.gridElement.id, context)
+            XCTAssertEqual(pair.0.startIndex, pair.1.startIndex, context)
+            XCTAssertEqual(pair.0.endIndex, pair.1.endIndex, context)
+        }
     }
 
     func testAutomatic() {
@@ -128,3 +134,46 @@ final class A09Tests: XCTestCase {
         }
     }
 }
+
+#if A09_BENCH
+#if DEBUG
+#error("Use the A09 Release runner")
+#endif
+final class A09Bench: XCTestCase {
+    func testPilot() {
+        run(100)
+        run(500)
+    }
+
+    #if A09_LARGE
+    func testLarge() { run(1000) }
+    #endif
+
+    private func run(_ count: Int) {
+        let arranger = A09Arranger()
+        for workload in [Workload.unit, .mixed] {
+            for packing in [GridPacking.sparse, .dense] {
+                let task = workload.task(count, .rows, packing)
+                XCTAssertEqual(task.itemsInfo.count, count)
+                let warmup = arranger.arrange(task: task)
+                checkShape(warmup, task)
+                XCTAssertEqual(warmup.items.map { $0.gridElement.id }, task.itemsInfo.map { $0.gridElement.id })
+                XCTAssertEqual(warmup.items.map { $0.span }, task.itemsInfo.map { $0.span })
+                let label = "n=\(count) workload=\(workload.rawValue) packing=\(packing)"
+                var samples = [Int64]()
+                for index in 0..<5 {
+                    let start = DispatchTime.now().uptimeNanoseconds
+                    let result = arranger.arrange(task: task)
+                    let ns = Int64(DispatchTime.now().uptimeNanoseconds - start)
+                    samples.append(ns)
+                    print("A09 sample \(label) index=\(index) ns=\(ns)")
+                    XCTAssertEqual(result, warmup)
+                }
+                let median = samples.sorted()[2]
+                let mad = samples.map { abs($0 - median) }.sorted()[2]
+                print("A09 summary \(label) median_ns=\(median) mad_ns=\(mad)")
+            }
+        }
+    }
+}
+#endif

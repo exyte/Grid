@@ -114,6 +114,44 @@ final class ExplicitStartSpanTests: XCTestCase {
         }
     }
 
+    func testCollisionOnLastTrackRestoresFullSpanForAutomaticPlacement() {
+        let second = GridElement(AnyView(EmptyView()), id: AnyHashable(1))
+        for flow in [GridFlow.rows, .columns] {
+            let start: GridStart = flow == .rows ? [2, 0] : [0, 2]
+            let span: GridSpan = flow == .rows ? [2, 1] : [1, 2]
+            let items = [element, second].map { ArrangementInfo(gridElement: $0, start: start, span: span) }
+            let edge: GridIndex = flow == .rows ? [2, 0] : [0, 2]
+            let fallbackEnd: GridIndex = flow == .rows ? [1, 0] : [0, 1]
+            let expected = LayoutArrangement(columnsCount: flow == .rows ? 3 : 1,
+                                             rowsCount: flow == .rows ? 1 : 3, items: [
+                ArrangedItem(gridElement: element, startIndex: edge, endIndex: edge),
+                ArrangedItem(gridElement: second, startIndex: [0, 0], endIndex: fallbackEnd)
+            ])
+            for packing in [GridPacking.sparse, .dense] {
+                let task = ArrangingTask(itemsInfo: items, tracks: tracks, flow: flow, packing: packing)
+                XCTAssertEqual(layout.arrange(task: task), expected, "\(flow), \(packing)")
+            }
+        }
+    }
+
+    func testExplicitSpanEndingExactlyOnLastTrackStaysIntact() {
+        for flow in [GridFlow.rows, .columns] {
+            let start: GridStart = flow == .rows ? [1, 0] : [0, 1]
+            let span: GridSpan = flow == .rows ? [2, 1] : [1, 2]
+            let item = ArrangementInfo(gridElement: element, start: start, span: span)
+            let first: GridIndex = flow == .rows ? [1, 0] : [0, 1]
+            let last: GridIndex = flow == .rows ? [2, 0] : [0, 2]
+            let expected = LayoutArrangement(columnsCount: flow == .rows ? 3 : 1,
+                                             rowsCount: flow == .rows ? 1 : 3, items: [
+                ArrangedItem(gridElement: element, startIndex: first, endIndex: last)
+            ])
+            for packing in [GridPacking.sparse, .dense] {
+                let task = ArrangingTask(itemsInfo: [item], tracks: tracks, flow: flow, packing: packing)
+                XCTAssertEqual(layout.arrange(task: task), expected, "\(flow), \(packing)")
+            }
+        }
+    }
+
     func testPositioningOnLastTrack() {
         for flow in [GridFlow.rows, .columns] {
             for packing in [GridPacking.sparse, .dense] {

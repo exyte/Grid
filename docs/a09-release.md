@@ -16,8 +16,11 @@ the Release oracle below on that base and investigate any difference.
 
 For rows and columns, sparse and dense, compare 24 automatic placements
 against a test-only frozen array scan. Sparse resumes at the last successful
-origin, dense at zero. The six-element hand-worked case expects input IDs
-1,3,4,5,0,2 in output order after clipping and collision fallback. Compare
+origin, dense at zero. The seven-element hand-worked case expects input IDs
+1,3,4,5,0,2,6 in output order after clipping and collision fallback.
+The colliding ID 2 must retain its place between automatic IDs 0 and 6.
+The first two growing tracks are full before ID 6 lands at (0,2) in
+fixed/growing coordinates for either packing. Compare
 grid counts and every numeric ID and inclusive start/end pair without
 sorting. Check identity by UUID only within each task, plus bounds, coverage
 of IDs and disjoint cells. Never regenerate expectations from a candidate.

@@ -111,7 +111,7 @@ final class A09Tests: XCTestCase {
         for flow in [GridFlow.rows, .columns] {
             let rows = flow == .rows
             for packing in [GridPacking.sparse, .dense] {
-                var task = Workload.unit.task(6, flow, packing)
+                var task = Workload.unit.task(7, flow, packing)
                 func configure(_ id: Int, _ x: Int?, _ y: Int?, _ w: Int, _ h: Int) {
                     task.itemsInfo[id].start = rows ? [x, y] : [y, x]
                     task.itemsInfo[id].span = rows ? [w, h] : [h, w]
@@ -128,7 +128,8 @@ final class A09Tests: XCTestCase {
                 }
                 check(task, LayoutArrangement(columnsCount: rows ? 4 : 3, rowsCount: rows ? 3 : 4, items: [
                     placed(1, 0, 0, 1, 0), placed(3, 3, 0, 3, 1), placed(4, 3, 2, 3, 2),
-                    placed(5, 0, 1, 0, 1), placed(0, 2, 0, 2, 0), placed(2, 1, 1, 2, 1)
+                    placed(5, 0, 1, 0, 1), placed(0, 2, 0, 2, 0), placed(2, 1, 1, 2, 1),
+                    placed(6, 0, 2, 0, 2)
                 ]))
             }
         }

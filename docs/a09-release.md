@@ -27,7 +27,7 @@ of IDs and disjoint cells. Never regenerate expectations from a candidate.
 
 ## Reproduce
 
-On macOS 15 with jq and the same simulator as the Debug gate, from repo root:
+On macOS 15 with Python 3, jq and the same simulator as the Debug gate, from repo root:
 
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
@@ -47,6 +47,15 @@ One warmup and five individual calls per case. Task creation, assertions,
 output comparison against warmup and logging are outside each monotonic
 interval. Keep all five ns samples in execution order. MAD is the median
 absolute deviation from their median, unscaled. No time-based assertion.
+To recheck an artifact, run `python3 scripts/check-a09.py pilot PATH/TO/xctest.log`
+on the original pilot log. A combined Actions log can include echoed
+summaries and timestamps. Each case requires indices 0 through 4 exactly
+once and one summary. Pilot requires 40 samples and 8 summaries, large
+requires 20 and 4. The checker recomputes both medians in integer ns,
+without converting to rounded display units. To test rejection, duplicate
+or remove one sample or summary in a copy, or change median_ns or mad_ns
+by one. Each edit must produce a nonzero exit status.
+
 Only after a successful pilot with ample headroom, allow a separate manual
 `bash scripts/a09.sh large` (1000 only, A09_LARGE). Budget at least 8x
 the 500 dense time plus margin for this cubic scan. Omit if projected

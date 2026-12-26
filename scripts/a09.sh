@@ -4,11 +4,10 @@ cd "$(dirname "$0")/.."
 flags='$(inherited) A09_BENCH'
 filters=(-only-testing:GridTests/A09Tests)
 cases=2
-sizes=()
 case "${1:-}" in
   oracle) ;;
-  pilot) filters+=(-only-testing:GridTests/A09Bench/testPilot); cases=3; sizes=(100 500) ;;
-  large) flags+=' A09_LARGE'; filters+=(-only-testing:GridTests/A09Bench/testLarge); cases=3; sizes=(1000) ;;
+  pilot) filters+=(-only-testing:GridTests/A09Bench/testPilot); cases=3 ;;
+  large) flags+=' A09_LARGE'; filters+=(-only-testing:GridTests/A09Bench/testLarge); cases=3 ;;
   *) echo "Usage: $0 oracle|pilot|large" >&2; exit 2 ;;
 esac
 command -v xcodebuild >/dev/null || { echo "Requires macOS with Xcode" >&2; exit 1; }
@@ -39,15 +38,5 @@ done
 xcrun xcresulttool get test-results summary --path "$out/Grid.xcresult" > "$out/summary.json"
 jq -e --argjson count "$cases" '.passedTests == $count and .totalTestCount == $count and .skippedTests == 0' "$out/summary.json"
 if [[ $1 != oracle ]]; then
-  for n in "${sizes[@]}"; do
-    for workload in unit mixed; do
-      for packing in sparse dense; do
-        label="n=$n workload=$workload packing=$packing"
-        for index in 0 1 2 3 4; do
-          grep -E "A09 sample $label index=$index ns=[0-9]+" "$out/xctest.log" > /dev/null
-        done
-        grep -E "A09 summary $label median_ns=[0-9]+ mad_ns=[0-9]+" "$out/xctest.log"
-      done
-    done
-  done
+  python3 scripts/check-a09.py "$1" "$out/xctest.log"
 fi

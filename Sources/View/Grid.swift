@@ -221,9 +221,13 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
 
     self.positions = positions
 
-    self.scrollFallbackSize = effectiveContentMode != contentMode
-      ? positions.totalSize?[keyPath: flow.size(.growing)]
-      : nil
+    if effectiveContentMode != contentMode {
+      self.scrollFallbackSize = positions.totalSize?[keyPath: flow.size(.growing)]
+    } else if contentMode != .fill || rawGrowingSize != self.scrollFallbackSize {
+      // A ScrollView may lay out its child again at the reported content
+      // extent. Dropping that same extent would restart the fallback cycle.
+      self.scrollFallbackSize = nil
+    }
 
     self.isLoaded = true
   }

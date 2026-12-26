@@ -83,36 +83,27 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
   #endif
   
   public var body: some View {
-    ZStack {
-      gridContent
-        .frame(
-          width: flow == .columns ? scrollFallbackSize : nil,
-          height: flow == .rows ? scrollFallbackSize : nil
-        )
-
-      // Read the parent's proposal alongside the framed grid. Only gridContent
-      // determines the reported size, including inside an external ScrollView.
-      GeometryReader { proxy in
-        Color.clear.preference(
-          key: GridPreferenceKey.self,
-          value: GridPreference(environment: GridPreference.Environment(
-            tracks: self.trackSizes,
-            contentMode: self.contentMode,
-            flow: self.flow,
-            packing: self.packing,
-            boundingSize: proxy.size
-          ))
-        )
+    // Let the reader keep measuring the parent. A sibling supplies the
+    // content extent without proposing that extent back to the reader.
+    ZStack(alignment: .topLeading) {
+      if let length = scrollFallbackSize {
+        Color.clear
+          .frame(
+            width: flow == .columns ? length : nil,
+            height: flow == .rows ? length : nil
+          )
+          .allowsHitTesting(false)
       }
-      .layoutPriority(-1)
-      .allowsHitTesting(false)
+      gridContent
     }
-    .onPreferenceChange(GridPreferenceKey.self) { preference in
-      guard let environment = preference.environment else { return }
-      self.calculateLayout(preference: preference, boundingSize: environment.boundingSize)
-      self.saveAlignmentsFrom(preference: preference)
+  }
+
+  private func contentSize(for proposal: CGSize) -> CGSize {
+    var size = proposal
+    if let length = scrollFallbackSize {
+      size[keyPath: flow.size(.growing)] = length
     }
-    .id(self.isLoaded)
+    return size
   }
 
   private var gridContent: some View {
@@ -122,7 +113,10 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
           item.view
             .padding(spacing: self.spacing)
             .background(
-              self.positionsPreferencesSetter(item: item)
+              self.positionsPreferencesSetter(
+                item: item,
+                boundingSize: mainGeometry.size
+              )
             )
             .transformPreference(GridPreferenceKey.self) { preference in
               preference.itemsInfo = preference.itemsInfo.mergedToSingleValue
@@ -152,14 +146,22 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
       .animation(self.gridAnimation)
       .frame(
         flow: self.flow,
-        size: mainGeometry.size,
+        size: self.contentSize(for: mainGeometry.size),
         contentMode: self.contentMode,
         alignment: self.contentAlignment.swiftUIAlignment
       )
       .if(contentMode == .scroll) { content in
         ScrollView(self.scrollAxis) { content }
       }
+      .onPreferenceChange(GridPreferenceKey.self) { preference in
+        self.calculateLayout(
+          preference: preference,
+          boundingSize: mainGeometry.size
+        )
+        self.saveAlignmentsFrom(preference: preference)
+      }
     }
+    .id(self.isLoaded)
   }
   
   private func calculateLayout(preference: GridPreference, boundingSize: CGSize) {
@@ -268,7 +270,7 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
     )
   }
   
-  private func positionsPreferencesSetter(item: GridElement) -> some View {
+  private func positionsPreferencesSetter(item: GridElement, boundingSize: CGSize) -> some View {
     GeometryReader { geometry in
       Color.clear
         .transformPreference(GridPreferenceKey.self, { preference in
@@ -277,7 +279,14 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
             gridElement: item
           )
           let info = GridPreference.ItemInfo(positionedItem: positionedItem)
-          preference = GridPreference(itemsInfo: [info])
+          let environment = GridPreference.Environment(
+            tracks: self.trackSizes,
+            contentMode: self.contentMode,
+            flow: self.flow,
+            packing: self.packing,
+            boundingSize: boundingSize
+          )
+          preference = GridPreference(itemsInfo: [info], environment: environment)
         })
     }
   }

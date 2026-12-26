@@ -71,7 +71,86 @@ private struct Fixture {
     }
 }
 
+private struct Collision: Hashable {
+    let value: Int
+    func hash(into hasher: inout Hasher) { hasher.combine(0) }
+}
+
 final class A10Tests: XCTestCase {
+    // Characterize the current lookup behavior, without defining a public ID policy.
+    func testFirstMatchesAndMeasurementOrder() {
+        let a = AnyHashable(Collision(value: 1))
+        let b = AnyHashable(Collision(value: 2))
+        XCTAssertNotEqual(a, b)
+        XCTAssertEqual(a.hashValue, b.hashValue)
+        XCTAssertEqual(AnyHashable(Int8(7)), AnyHashable(Int(7)))
+
+        func placed(_ id: AnyHashable?, _ cell: GridIndex) -> ArrangedItem {
+            ArrangedItem(gridElement: GridElement(EmptyView(), id: id), startIndex: cell, endIndex: cell)
+        }
+        let layout = LayoutArrangement(columnsCount: 3, rowsCount: 4, items: [
+            placed("dup", [0, 0]), placed(nil, [1, 0]), placed("anchor", [2, 0]),
+            placed("dup", [0, 1]), placed(nil, [1, 1]),
+            placed(a, [0, 2]), placed(b, [1, 2]), placed(Int8(7), [2, 2]),
+            placed("unmeasured", [0, 3])
+        ])
+        func measured(_ id: AnyHashable?, _ width: CGFloat, _ height: CGFloat,
+                      _ alignment: GridAlignment = .top) -> PositionedItem {
+            PositionedItem(bounds: CGRect(x: 0, y: 0, width: width, height: height),
+                           gridElement: GridElement(EmptyView(), id: id), alignment: alignment)
+        }
+        let items = [
+            measured(b, 14, 14), measured("dup", 20, 12, .center),
+            measured("unplaced", 99, 99), measured(nil, 30, 16),
+            measured(Int(7), 18, 18), measured(a, 10, 10),
+            measured(nil, 50, 20, .center), measured("anchor", 40, 32),
+            measured("dup", 60, 24, .bottom)
+        ]
+        let task = PositioningTask(items: items, arrangement: layout, boundingSize: CGSize(width: 120, height: 100),
+                                   tracks: [.fit, .fit, .fit], contentMode: .scroll, flow: .rows)
+        let result = A10Positioner().reposition(task)
+        // First measurements size both occurrences. Columns 20/30/40, rows 32/16/18/0.
+        // Both duplicates use their first cell but each keeps its own offset and identity.
+        let order = [0, 1, 3, 4, 5, 6, 7, 8]
+        XCTAssertEqual(result.items.map { $0.gridElement.id }, order.map { items[$0].gridElement.id })
+        XCTAssertEqual(result.items.map { $0.gridElement.debugID }, order.map { items[$0].gridElement.debugID })
+        XCTAssertEqual(result.items.map { $0.bounds }, [
+            CGRect(x: 20, y: 48, width: 30, height: 18),
+            CGRect(x: 0, y: 10, width: 20, height: 32),
+            CGRect(x: 20, y: 0, width: 30, height: 32),
+            CGRect(x: 50, y: 48, width: 40, height: 18),
+            CGRect(x: 0, y: 48, width: 20, height: 18),
+            CGRect(x: 20, y: 6, width: 30, height: 32),
+            CGRect(x: 50, y: 0, width: 40, height: 32),
+            CGRect(x: 0, y: 8, width: 20, height: 32)
+        ])
+        XCTAssertEqual(result.totalSize, CGSize(width: 90, height: 66))
+    }
+
+    func testIntrinsicSpan() {
+        // Two 10 pt probes and a 60 pt span give 30 pt each with ample space.
+        let elements = (0..<3).map { GridElement(EmptyView(), id: $0) }
+        let layout = LayoutArrangement(columnsCount: 2, rowsCount: 2, items: [
+            ArrangedItem(gridElement: elements[0], startIndex: [0, 0], endIndex: [0, 0]),
+            ArrangedItem(gridElement: elements[1], startIndex: [1, 0], endIndex: [1, 0]),
+            ArrangedItem(gridElement: elements[2], startIndex: [0, 1], endIndex: [1, 1])
+        ])
+        let items = [2, 1, 0].map { i in
+            PositionedItem(bounds: CGRect(x: 0, y: 0, width: i == 2 ? 60 : 10, height: 12),
+                           gridElement: elements[i])
+        }
+        let task = PositioningTask(items: items, arrangement: layout, boundingSize: CGSize(width: 100, height: 50),
+                                   tracks: [.fit, .fit], contentMode: .scroll, flow: .rows)
+        let result = A10Positioner().reposition(task)
+        XCTAssertEqual(result.items.map { $0.gridElement.id }, items.map { $0.gridElement.id })
+        XCTAssertEqual(result.items.map { $0.bounds }, [
+            CGRect(x: 0, y: 12, width: 60, height: 12),
+            CGRect(x: 30, y: 0, width: 30, height: 12),
+            CGRect(x: 0, y: 0, width: 30, height: 12)
+        ])
+        XCTAssertEqual(result.totalSize, CGSize(width: 60, height: 24))
+    }
+
     func testOrderedFramesAndTotal() {
         for rows in [true, false] {
             for scroll in [true, false] {

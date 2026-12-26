@@ -23,8 +23,11 @@ extension Grid {
     @GridBuilder item: @escaping (Data.Element) -> GridBuilderResult
   ) where Data: RandomAccessCollection, ID: Hashable {
     let itemsBuilder = {
-      data.flatMap {
-        item($0).contentViews.asGridElements(modelID: $0[keyPath: id], keyPath: id)
+      var occurrences: [AnyHashable: Int] = [:]
+      return data.flatMap {
+        item($0).contentViews.asGridElements(
+          modelID: $0[keyPath: id], keyPath: id, occurrences: &occurrences
+        )
       }
     }
 
@@ -86,8 +89,9 @@ extension Grid {
     @GridBuilder item: @escaping (Data.Element) -> GridBuilderResult
   ) where Data: RandomAccessCollection, Data.Element: Identifiable {
     let itemsBuilder = {
-      data.flatMap {
-        item($0).contentViews.asGridElements(modelID: $0.id)
+      var occurrences: [AnyHashable: Int] = [:]
+      return data.flatMap {
+        item($0).contentViews.asGridElements(modelID: $0.id, occurrences: &occurrences)
       }
     }
 

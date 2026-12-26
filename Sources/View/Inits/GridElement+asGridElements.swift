@@ -16,11 +16,19 @@ private struct GridCellID: Hashable {
 
   let modelID: AnyHashable
   let keyPath: AnyKeyPath?
+  let occurrence: Int
   let child: Child
 }
 
 extension Array where Element == GridElement {
-  func asGridElements(modelID: AnyHashable, keyPath: AnyKeyPath? = nil) -> [GridElement] {
+  func asGridElements(
+    modelID: AnyHashable,
+    keyPath: AnyKeyPath? = nil,
+    occurrences: inout [AnyHashable: Int]
+  ) -> [GridElement] {
+    // Count parents once, regardless of how many children each one emits.
+    let occurrence = occurrences[modelID, default: 0]
+    occurrences[modelID] = occurrence + 1
     var sibling = 0
     return map { element in
       let child: GridCellID.Child
@@ -30,7 +38,7 @@ extension Array where Element == GridElement {
         child = .sibling(sibling)
         sibling += 1
       }
-      let id = GridCellID(modelID: modelID, keyPath: keyPath, child: child)
+      let id = GridCellID(modelID: modelID, keyPath: keyPath, occurrence: occurrence, child: child)
       return GridElement(element.view, id: id)
     }
   }

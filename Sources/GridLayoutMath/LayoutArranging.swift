@@ -24,17 +24,29 @@ struct ArrangingTask: Equatable, Hashable {
   var tracks: [GridTrack]
   var flow: GridFlow
   var packing: GridPacking
+
+  // Dense placement retries from zero. 250 is the lower measured large size in A09.
+  var usesHashedOccupancy: Bool {
+    packing == .dense && itemsInfo.count >= 250
+  }
 }
 
 extension LayoutArranging {
 
   func arrange(task: ArrangingTask) -> LayoutArrangement {
+    if task.usesHashedOccupancy {
+      return arrange(task: task, using: Set<GridIndex>.self)
+    }
+    return arrange(task: task, using: [GridIndex].self)
+  }
+
+  private func arrange<Cells: OccupiedCells>(task: ArrangingTask, using: Cells.Type) -> LayoutArrangement {
     let fixedTracksCount = task.tracks.count
     guard fixedTracksCount > 0 else { return .zero }
     let flow = task.flow
     let packing = task.packing
     var arrangedItems: [ArrangedItem] = []
-    var occupiedIndices: Set<GridIndex> = []
+    var occupiedIndices = Cells()
     var growingTracksCount = 0
 
     var items: [ArrangementInfo] =
@@ -80,11 +92,11 @@ extension LayoutArranging {
     return arrangement
   }
 
-  private func arrangeFullyFrozenItems(
+  private func arrangeFullyFrozenItems<Cells: OccupiedCells>(
     _ items: inout [ArrangementInfo],
     flow: GridFlow,
     fixedTracksCount: Int,
-    occupiedIndices: inout Set<GridIndex>,
+    occupiedIndices: inout Cells,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     var result: [ArrangedItem] = []
@@ -131,11 +143,11 @@ extension LayoutArranging {
     return result
   }
 
-  private func arrangeSemiFrozenItems(
+  private func arrangeSemiFrozenItems<Cells: OccupiedCells>(
     _ items: inout [ArrangementInfo],
     flow: GridFlow,
     fixedTracksCount: Int,
-    occupiedIndices: inout Set<GridIndex>,
+    occupiedIndices: inout Cells,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     var result: [ArrangedItem] = []
@@ -192,12 +204,12 @@ extension LayoutArranging {
     return result
   }
 
-  private func arrangeNonFrozenItem(
+  private func arrangeNonFrozenItem<Cells: OccupiedCells>(
     _ items: [ArrangementInfo],
     flow: GridFlow,
     fixedTracksCount: Int,
     packing: GridPacking,
-    occupiedIndices: inout Set<GridIndex>,
+    occupiedIndices: inout Cells,
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
     // Arrange dynamic items
@@ -299,7 +311,21 @@ fileprivate extension GridIndex {
   }
 }
 
-fileprivate extension Set where Element == GridIndex {
+private protocol OccupiedCells {
+  init()
+  func contains(_ cell: GridIndex) -> Bool
+  mutating func occupy(_ cell: GridIndex)
+}
+
+extension Array: OccupiedCells where Element == GridIndex {
+  fileprivate mutating func occupy(_ cell: GridIndex) { append(cell) }
+}
+
+extension Set: OccupiedCells where Element == GridIndex {
+  fileprivate mutating func occupy(_ cell: GridIndex) { insert(cell) }
+}
+
+private extension OccupiedCells {
   func contains(_ startIndex: GridIndex, span: GridSpan) -> Bool {
     for row in startIndex.row..<startIndex.row + span.row {
       for column in startIndex.column..<startIndex.column + span.column {
@@ -314,7 +340,7 @@ fileprivate extension Set where Element == GridIndex {
   mutating func insertPointsFrom(index: GridIndex, span: GridSpan) {
     for row in index.row..<index.row + span.row {
       for column in index.column..<index.column + span.column {
-        self.insert(GridIndex(column: column, row: row))
+        occupy(GridIndex(column: column, row: row))
       }
     }
   }

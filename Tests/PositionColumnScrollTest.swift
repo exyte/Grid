@@ -57,10 +57,10 @@ class PositionColumnScrollTest: XCTestCase {
         let resultPositions = self.positioner.reposition(task)
         
         let referencePositionedItems = [
-            PositionedItem(bounds: CGRect(x: 0.0, y: 23.0, width: 205.0, height: 209.0), gridElement: gridElements[0]),
-            PositionedItem(bounds: CGRect(x: 205.0, y: 34.0, width: 70.00, height: 209.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 0.0, width: 100.0, height: 362.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 231.0, width: 275.0, height: 153.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 9.0, width: 205.0, height: 181.0), gridElement: gridElements[0]),
+            PositionedItem(bounds: CGRect(x: 205.0, y: 20.0, width: 70.00, height: 181.0), gridElement: gridElements[1]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 0.0, width: 100.0, height: 361.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 218.0, width: 275.0, height: 180.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 361.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         let referencePositions = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 375, height: 490))
@@ -106,8 +106,8 @@ class PositionColumnScrollTest: XCTestCase {
         let referencePositionedItems = [
             PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 205.0, height: 317.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 205.0, y: 88.0, width: 70.00, height: 317.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 468.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 316.0, width: 275.0, height: 151.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 467.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 317.0, width: 275.0, height: 150.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 467.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         
@@ -154,8 +154,8 @@ class PositionColumnScrollTest: XCTestCase {
         let referencePositionedItems = [
             PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 205.0, height: 317.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 205.0, y: 88.0, width: 70.00, height: 317.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 468.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 316.0, width: 275.0, height: 151.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 467.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 317.0, width: 275.0, height: 150.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 467.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         

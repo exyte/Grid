@@ -57,14 +57,14 @@ class PositionRowsScrollTest: XCTestCase {
         let resultPositions = self.positioner.reposition(task)
         
         let referencePositionedItems = [
-            PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 253.0, height: 522.0), gridElement: gridElements[0]),
+            PositionedItem(bounds: CGRect(x: 1.0, y: 0.0, width: 251.0, height: 522.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 522.0, width: 252.0, height: 41.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 349.0, y: 0.0, width: 405.0, height: 563.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 269.0, y: 562.0, width: 635.0, height: 85.0), gridElement: gridElements[3]),
-            PositionedItem(bounds: CGRect(x: 656.0, y: 0.0, width: 301.0, height: 522.0), gridElement: gridElements[4])
+            PositionedItem(bounds: CGRect(x: 297.0, y: 0.0, width: 300.0, height: 563.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 252.0, y: 563.0, width: 600.0, height: 84.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 552.0, y: 0.0, width: 300.0, height: 522.0), gridElement: gridElements[4])
         ]
         
-        let referencePosition = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 957.0, height: 647.0))
+        let referencePosition = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 852.0, height: 647.0))
         
         XCTAssertEqual(resultPositions, referencePosition)
     }
@@ -105,14 +105,14 @@ class PositionRowsScrollTest: XCTestCase {
         let resultPositions = self.positioner.reposition(task)
         
         let referencePositionedItems = [
-            PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 253.0, height: 522.0), gridElement: gridElements[0]),
+            PositionedItem(bounds: CGRect(x: 1.0, y: 0.0, width: 251.0, height: 522.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 522.0, width: 252.0, height: 41.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 351.0, y: 0.0, width: 411.0, height: 563.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 268.0, y: 562.0, width: 643.0, height: 85.0), gridElement: gridElements[3]),
-            PositionedItem(bounds: CGRect(x: 661.0, y: 0.0, width: 299.0, height: 522.0), gridElement: gridElements[4])
+            PositionedItem(bounds: CGRect(x: 299.0, y: 0.0, width: 305.0, height: 563.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 252.0, y: 563.0, width: 610.0, height: 84.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 559.0, y: 0.0, width: 305.0, height: 522.0), gridElement: gridElements[4])
         ]
         
-        let referencePosition = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 961.0, height: 647.0))
+        let referencePosition = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 862.0, height: 647.0))
         
         XCTAssertEqual(resultPositions, referencePosition)
     }

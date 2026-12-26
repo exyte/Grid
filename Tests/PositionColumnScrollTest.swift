@@ -57,10 +57,10 @@ class PositionColumnScrollTest: XCTestCase {
         let resultPositions = self.positioner.reposition(task)
         
         let referencePositionedItems = [
-            PositionedItem(bounds: CGRect(x: 0.0, y: 23.0, width: 205.0, height: 209.0), gridElement: gridElements[0]),
-            PositionedItem(bounds: CGRect(x: 205.0, y: 34.0, width: 70.00, height: 209.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 0.0, width: 100.0, height: 362.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 231.0, width: 275.0, height: 153.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 9.0, width: 205.0, height: 181.0), gridElement: gridElements[0]),
+            PositionedItem(bounds: CGRect(x: 205.0, y: 20.0, width: 70.00, height: 181.0), gridElement: gridElements[1]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 0.0, width: 100.0, height: 361.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 218.0, width: 275.0, height: 180.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 361.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         let referencePositions = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 375, height: 490))
@@ -106,8 +106,8 @@ class PositionColumnScrollTest: XCTestCase {
         let referencePositionedItems = [
             PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 205.0, height: 317.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 205.0, y: 88.0, width: 70.00, height: 317.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 468.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 316.0, width: 275.0, height: 151.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 467.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 317.0, width: 275.0, height: 150.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 467.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         
@@ -154,13 +154,103 @@ class PositionColumnScrollTest: XCTestCase {
         let referencePositionedItems = [
             PositionedItem(bounds: CGRect(x: 0.0, y: 0.0, width: 205.0, height: 317.0), gridElement: gridElements[0]),
             PositionedItem(bounds: CGRect(x: 205.0, y: 88.0, width: 70.00, height: 317.0), gridElement: gridElements[1]),
-            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 468.0), gridElement: gridElements[2]),
-            PositionedItem(bounds: CGRect(x: 0.0, y: 316.0, width: 275.0, height: 151.0), gridElement: gridElements[3]),
+            PositionedItem(bounds: CGRect(x: 275.0, y: 42.0, width: 100.0, height: 467.0), gridElement: gridElements[2]),
+            PositionedItem(bounds: CGRect(x: 0.0, y: 317.0, width: 275.0, height: 150.0), gridElement: gridElements[3]),
             PositionedItem(bounds: CGRect(x: 0.0, y: 467.0, width: 375.0, height: 129.0), gridElement: gridElements[4])
         ]
         
         let referencePosition = PositionedLayout(items: referencePositionedItems, totalSize: CGSize(width: 375, height: 596))
         
         XCTAssertEqual(resultPpositions, referencePosition)
+    }
+}
+
+final class ScrollPositioningContractTest: XCTestCase {
+    private struct Positioner: LayoutPositioning {}
+
+    func testSharedPixelEdges() {
+        let elements = (0..<4).map { GridElement(AnyView(EmptyView()), id: AnyHashable($0)) }
+        let cells = elements.indices.map { index -> ArrangedItem in
+            let cell: GridIndex = [index % 2, index / 2]
+            return ArrangedItem(gridElement: elements[index], startIndex: cell, endIndex: cell)
+        }
+        let items = elements.indices.map { index in
+            PositionedItem(bounds: CGRect(x: 0, y: 0,
+                                          width: index % 2 == 0 ? 10.25 : 9.75,
+                                          height: index < 2 ? 9.75 : 10.25),
+                           gridElement: elements[index])
+        }
+
+        // Interior edges at 10.25 and 9.75 points. Both hit a half pixel at 2x.
+        let cases: [(scale: CGFloat, x: CGFloat, y: CGFloat)] = [
+            (1, 10, 10), (2, 10.5, 10), (3, 31.0 / 3, 29.0 / 3)
+        ]
+        for (scale, x, y) in cases {
+            let task = PositioningTask(items: items,
+                                       arrangement: LayoutArrangement(columnsCount: 2, rowsCount: 2, items: cells),
+                                       boundingSize: CGSize(width: 20, height: 20),
+                                       tracks: [.fit, .fit], contentMode: .scroll, flow: .rows,
+                                       displayScale: scale)
+            let layout = Positioner().reposition(task)
+            XCTAssertEqual(layout.items.map(\.bounds), [
+                CGRect(x: 0, y: 0, width: x, height: y),
+                CGRect(x: x, y: 0, width: 20 - x, height: y),
+                CGRect(x: 0, y: y, width: x, height: 20 - y),
+                CGRect(x: x, y: y, width: 20 - x, height: 20 - y)
+            ], "Scale \(scale)")
+            XCTAssertEqual(layout.totalSize, CGSize(width: 20, height: 20))
+        }
+    }
+
+    func testOverlappingRowSpans() {
+        checkSpans(flow: .rows)
+    }
+
+    func testOverlappingColumnSpans() {
+        checkSpans(flow: .columns)
+    }
+
+    private func checkSpans(flow: GridFlow) {
+        func cell(_ fixed: Int, _ growing: Int) -> GridIndex {
+            flow == .rows ? [fixed, growing] : [growing, fixed]
+        }
+        func frame(_ fixed: CGFloat, _ growing: CGFloat, _ length: CGFloat) -> CGRect {
+            flow == .rows
+                ? CGRect(x: fixed, y: growing, width: 10, height: length)
+                : CGRect(x: growing, y: fixed, width: length, height: 10)
+        }
+
+        let lengths: [CGFloat] = [80, 10, 20, 120, 140]
+        let elements = lengths.indices.map { GridElement(AnyView(EmptyView()), id: AnyHashable($0)) }
+        let items = lengths.indices.map {
+            PositionedItem(bounds: frame(0, 0, lengths[$0]), gridElement: elements[$0])
+        }
+        let cells = [
+            ArrangedItem(gridElement: elements[0], startIndex: cell(0, 0), endIndex: cell(0, 0)),
+            ArrangedItem(gridElement: elements[1], startIndex: cell(0, 1), endIndex: cell(0, 1)),
+            ArrangedItem(gridElement: elements[2], startIndex: cell(0, 2), endIndex: cell(0, 2)),
+            ArrangedItem(gridElement: elements[3], startIndex: cell(1, 0), endIndex: cell(1, 1)),
+            ArrangedItem(gridElement: elements[4], startIndex: cell(2, 1), endIndex: cell(2, 2))
+        ]
+        // Reverse only the span proposals. The larger share must win in either order.
+        var reversedSpans = cells
+        reversedSpans.swapAt(3, 4)
+        for arrangementItems in [cells, reversedSpans] {
+            let task = PositioningTask(items: items,
+                                       arrangement: LayoutArrangement(columnsCount: 3, rowsCount: 3, items: arrangementItems),
+                                       boundingSize: CGSize(width: 30, height: 30),
+                                       tracks: [.fr(1), .fr(1), .fr(1)], contentMode: .scroll, flow: flow)
+            let layout = Positioner().reposition(task)
+
+            // Shares 60 and 70 leave 80 intact and raise the shared track to 70.
+            // Centering shifts the 10, 20 and 120 point items by 30, 25 and 15.
+            XCTAssertEqual(layout.items.map(\.bounds), [
+                frame(0, 0, 80), frame(0, 110, 70), frame(0, 175, 70),
+                frame(10, 15, 150), frame(20, 80, 140)
+            ])
+            XCTAssertEqual(layout.totalSize, flow == .rows
+                ? CGSize(width: 30, height: 220)
+                : CGSize(width: 220, height: 30))
+        }
     }
 }

@@ -54,6 +54,7 @@ extension LayoutArranging {
     arrangedItems += self.arrangeFullyFrozenItems(
       &items,
       flow: flow,
+      fixedTracksCount: fixedTracksCount,
       occupiedIndices: &occupiedIndices,
       growingTracksCount: &growingTracksCount
     )
@@ -82,6 +83,7 @@ extension LayoutArranging {
   private func arrangeFullyFrozenItems(
     _ items: inout [ArrangementInfo],
     flow: GridFlow,
+    fixedTracksCount: Int,
     occupiedIndices: inout [GridIndex],
     growingTracksCount: inout Int
   ) -> [ArrangedItem] {
@@ -94,7 +96,14 @@ extension LayoutArranging {
         else {
           return nil
         }
-        return ($0.gridElement, $0.span, GridIndex(column: columnStart, row: rowStart))
+        let start = GridIndex(column: columnStart, row: rowStart)
+        let fixedStart = start[keyPath: flow.index(.fixed)]
+        var span = $0.span
+        if fixedStart >= 0 {
+          let fixedSpan = flow.spanIndex(.fixed)
+          span[keyPath: fixedSpan] = min(fixedTracksCount - fixedStart, span[keyPath: fixedSpan])
+        }
+        return ($0.gridElement, span, start)
       }
 
     // Arrange fully static items

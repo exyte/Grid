@@ -83,6 +83,30 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
   #endif
   
   public var body: some View {
+    // Let the reader keep measuring the parent. A sibling supplies the
+    // content extent without proposing that extent back to the reader.
+    ZStack(alignment: .topLeading) {
+      if let length = scrollFallbackSize {
+        Color.clear
+          .frame(
+            width: flow == .columns ? length : nil,
+            height: flow == .rows ? length : nil
+          )
+          .allowsHitTesting(false)
+      }
+      gridContent
+    }
+  }
+
+  private func contentSize(for proposal: CGSize) -> CGSize {
+    var size = proposal
+    if let length = scrollFallbackSize {
+      size[keyPath: flow.size(.growing)] = length
+    }
+    return size
+  }
+
+  private var gridContent: some View {
     GeometryReader { mainGeometry in
       ZStack(alignment: .topLeading) {
         ForEach(itemsBuilder()) { item in
@@ -122,7 +146,7 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
       .animation(self.gridAnimation)
       .frame(
         flow: self.flow,
-        size: mainGeometry.size,
+        size: self.contentSize(for: mainGeometry.size),
         contentMode: self.contentMode,
         alignment: self.contentAlignment.swiftUIAlignment
       )
@@ -138,10 +162,6 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
       }
     }
     .id(self.isLoaded)
-    .frame(
-      width: flow == .columns ? scrollFallbackSize : nil,
-      height: flow == .rows ? scrollFallbackSize : nil
-    )
   }
   
   private func calculateLayout(preference: GridPreference, boundingSize: CGSize) {
@@ -203,6 +223,10 @@ public struct Grid: View, LayoutArranging, LayoutPositioning {
 
     if effectiveContentMode != contentMode {
       self.scrollFallbackSize = positions.totalSize?[keyPath: flow.size(.growing)]
+    } else if contentMode != .fill || rawGrowingSize != self.scrollFallbackSize {
+      // A ScrollView may lay out its child again at the reported content
+      // extent. Dropping that same extent would restart the fallback cycle.
+      self.scrollFallbackSize = nil
     }
 
     self.isLoaded = true

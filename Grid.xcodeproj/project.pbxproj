@@ -33,6 +33,7 @@
 		361723A02475221000866539 /* PositionedItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3617237F2475221000866539 /* PositionedItem.swift */; };
 		361723AC2475229400866539 /* Grid.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3617234D2475218200866539 /* Grid.framework */; };
 		361723BA2475230D00866539 /* ArrangingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 361723B52475230A00866539 /* ArrangingTest.swift */; };
+		A07000012475230D00866539 /* A07Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07000022475230A00866539 /* A07Tests.swift */; };
 		A09000012475230D00866539 /* A09Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A09000022475230A00866539 /* A09Tests.swift */; };
 		361723BB2475230D00866539 /* ArrangingWithStartsTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 361723B32475230A00866539 /* ArrangingWithStartsTest.swift */; };
 		361723BC2475230D00866539 /* PositionColumnScrollTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 361723B42475230A00866539 /* PositionColumnScrollTest.swift */; };
@@ -97,6 +98,7 @@
 		361723B32475230A00866539 /* ArrangingWithStartsTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ArrangingWithStartsTest.swift; sourceTree = "<group>"; };
 		361723B42475230A00866539 /* PositionColumnScrollTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PositionColumnScrollTest.swift; sourceTree = "<group>"; };
 		361723B52475230A00866539 /* ArrangingTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ArrangingTest.swift; sourceTree = "<group>"; };
+		A07000022475230A00866539 /* A07Tests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = A07Tests.swift; sourceTree = "<group>"; };
 		A09000022475230A00866539 /* A09Tests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = A09Tests.swift; sourceTree = "<group>"; };
 		3633AB8C24E678290033A172 /* Cache.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Cache.swift; sourceTree = "<group>"; };
 		3633AB8D24E678290033A172 /* GridCacheMode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GridCacheMode.swift; sourceTree = "<group>"; };
@@ -260,6 +262,7 @@
 			children = (
 				36E46503253319C90084C6EF /* MacTestsInfo.plist */,
 				361723B52475230A00866539 /* ArrangingTest.swift */,
+				A07000022475230A00866539 /* A07Tests.swift */,
 				A09000022475230A00866539 /* A09Tests.swift */,
 				361723B32475230A00866539 /* ArrangingWithStartsTest.swift */,
 				361723B42475230A00866539 /* PositionColumnScrollTest.swift */,
@@ -459,6 +462,7 @@
 				361723BC2475230D00866539 /* PositionColumnScrollTest.swift in Sources */,
 				361723BD2475230D00866539 /* PositionRowsScrollTest.swift in Sources */,
 				361723BA2475230D00866539 /* ArrangingTest.swift in Sources */,
+				A07000012475230D00866539 /* A07Tests.swift in Sources */,
 				A09000012475230D00866539 /* A09Tests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

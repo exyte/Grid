@@ -23,7 +23,7 @@ and 185.958 (30.302) at 100, 500 and 1000 items. Variability was substantial.
 For example columns/scroll/unit at 1000 ranged from 181.849 to 630.617 ms.
 Avoid drawing conclusions about axis speed or individual hotspots from this run.
 
-## Reproduction
+## Reproduction of the original measured run
 
 On macOS 15 with Xcode 26.3, iPhone 17 simulator and iOS 26.2, check out
 `f74d5d8d2d80b0f4d72ce60d21d60800b2d644c6` and run
@@ -33,7 +33,7 @@ export DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer
 bash scripts/a10.sh
 ```
 
-[Runner](../scripts/a10.sh) uses fresh DerivedData, Release -O, ENABLE_TESTABILITY=YES,
+[Original runner](https://github.com/exyte/Grid/blob/f74d5d8d2d80b0f4d72ce60d21d60800b2d644c6/scripts/a10.sh) uses fresh DerivedData, Release -O, ENABLE_TESTABILITY=YES,
 SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) A10_BENCH', serial XCTest,
 360 s test allowance. It checks both compiler drivers and runs the two A09 correctness
 methods, A10 oracle and A10 benchmark. No A09 benchmark flag. The 15-minute
@@ -80,14 +80,33 @@ checking ordered IDs, every CGRect and whole-point total exactly at 1x/2x/3x
 for 20 items and 2x for timed inputs. The fixed total is 170. No randomized Swift
 hashes enter the expected output.
 
+## Follow-up compatibility checks
+
+The [current runner](../scripts/a10.sh) checks six exact Release methods once each,
+their individual results, the overall result and counts, with zero failures and skips.
+Debug requires the original 21 plus both cases below. The matrix, timer and original
+CSV are unchanged. See [PR #61](https://github.com/exyte/Grid/pull/61) for the
+verification jobs and raw verification data. These runs validate the gate only.
+
+- First matches and measurement order. This records existing behavior without
+  promising duplicate ID support. Intrinsic sizing uses each arranged ID's first
+  measurement, including nil. The unmatched arrangement contributes no measurement.
+  Expected column widths are 20/30/40, row heights 32/16/18/0. Output follows
+  measurement order, skipping the unplaced measurement. Each duplicate uses the
+  first arranged cell and its own element, height and alignment. Centering 12 in
+  32 shifts by 10, bottom-aligning 24 shifts by 8. Two unequal same-hash keys
+  retain distinct frames. Int8(7) and Int(7) match through AnyHashable.
+- Intrinsic span. Two 10 pt fit probes and a 60 pt span with 100 pt available
+  give two 30 pt columns. Neither point-track growth nor invalid weights are involved.
+
 ## Next experiments, in order
 
 1. Index the first arranged and measured occurrence per GridElement within one call.
    Preserve input iteration, missing-item behavior, and optional AnyHashable equality
    including nil. Both subscripts currently select the first match. Never overwrite
    with the last, trap on duplicate keys, iterate a dictionary for output or use
-   hashValue alone. Add differential duplicate, nil, missing and colliding ID probes
-   against the unchanged version before changing code. Unique benchmark IDs establish
+   hashValue alone. Keep the duplicate, nil, missing and colliding ID probes
+   when comparing to the unchanged version. Unique benchmark IDs establish
    no duplicate policy. Check memory cost and short inputs.
 2. Collect intrinsic single-track maxima in one ordered traversal per dimension.
    Preserve span exclusions, first measured match, empty defaults, and span group order.

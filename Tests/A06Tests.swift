@@ -101,6 +101,51 @@ final class A06Tests: XCTestCase {
     }
 
     @MainActor
+    func testRepeatedExplicitKeysKeepDistinctSiblingIDs() throws {
+        func ids(_ keys: [String]) throws -> [AnyHashable] {
+            try Grid(keys, id: \.self) { key in
+                Text(key)
+                Text("Detail")
+            }.itemsBuilder().map { try XCTUnwrap($0.id) }
+        }
+        let repeated = try ids(["A", "A"])
+        XCTAssertEqual(repeated.count, 4)
+        XCTAssertEqual(Set(repeated).count, 4)
+        let interleaved = try ids(["A", "B", "A"])
+        let b = try ids(["B"])
+        XCTAssertEqual(interleaved, Array(repeated.prefix(2)) + b + Array(repeated.suffix(2)))
+    }
+
+    @MainActor
+    func testRepeatedIdentifiableKeysScopePlainAndNestedChildren() throws {
+        let models = [Model(id: "A"), Model(id: "A")]
+        let cells = Grid(models) { model in
+            Text(model.id)
+            GridGroup(["title", "detail"], id: \.self) { role in Text(role) }
+        }.itemsBuilder()
+        let ids = try cells.map { try XCTUnwrap($0.id) }
+        XCTAssertEqual(ids.count, 6)
+        XCTAssertEqual(Set(ids).count, 6)
+    }
+
+    @MainActor
+    func testConditionalFirstSiblingDoesNotChangeOtherModel() throws {
+        func ids(_ expanded: Bool) throws -> [AnyHashable] {
+            try Grid([Model(id: "A"), Model(id: "B")]) { model in
+                if expanded && model.id == "A" {
+                    Text("Extra")
+                }
+                Text(model.id)
+            }.itemsBuilder().map { try XCTUnwrap($0.id) }
+        }
+        let before = try ids(false)
+        let after = try ids(true)
+        XCTAssertEqual(before.count, 2)
+        XCTAssertEqual(after.count, 3)
+        XCTAssertEqual(before.last, after.last)
+    }
+
+    @MainActor
     private func checkIdentity(children: Int, build: ([Model]) -> [GridElement]) throws {
         let a = Model(id: "A")
         let b = Model(id: "B")

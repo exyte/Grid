@@ -1,7 +1,7 @@
 # A09 arrangement baseline
 
 Start with unmodified Grid from A02 `b2c0ca2dcc8d520102961f3f9612afcd44148361`
-(includes A01 and A03). Release timing is pending a real macOS run. Preserve
+(includes A01 and A03). See the A09 draft PR description for CI runs and raw measurements. Preserve
 the same tests and runner when changing the implementation. Record both
 actual tested SHAs, run links, raw artifacts, median and MAD per case here
 before claiming an improvement. The [A02 Debug samples](arrangement-benchmarks.md)
@@ -32,8 +32,7 @@ bash scripts/a09.sh oracle
 bash scripts/a09.sh pilot
 ```
 
-The runner uses a fresh DerivedData sibling of each printed results
-directory. It requests Release with testability and A09_BENCH, checks
+The runner uses a fresh DerivedData directory outside the uploaded results. It requests Release with testability and A09_BENCH, checks
 settings and Swift driver output for -O and verifies XCTest counts.
 Only the small oracle is part of ordinary Debug CI. Pilot adds 100 and
 500 items in row flow, four tracks, automatic starts, sparse then dense.
@@ -66,15 +65,12 @@ These exclude other work and do not predict mixed timings.
 | 500 | 20,958,000 | 249,500 |
 | 1000 | 167,166,000 | 999,000 |
 
-## Opt-in workflow plan
+## Opt-in workflow
 
-After green A02, use one standard macos-15 job (15 min maximum), only
-on pull_request labeled for performance or workflow_dispatch. Pilot by
-default, large by separate explicit dispatch only. Use contents: read,
-no secrets, no pull_request_target, checkout with persist-credentials
-false. Keep the existing independent full Debug job and package build.
-Reuse approved actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-and actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9.
-On success or failure retain the printed results directory for seven
-days (environment, settings, driver lines, raw xctest.log, summary JSON,
-Grid.xcresult as available). Exclude its DerivedData sibling.
+[A09 Release pilot](../.github/workflows/a09.yml) runs on one macos-15
+runner (25 min cap) for PR heads starting with `test/a09-` or `perf/`
+and on manual dispatch. It runs oracle before pilot. The 1000 case
+stays manual via the script. Download the a09-release artifact within
+seven days for the environment, settings, driver lines, xctest.log,
+summary JSON and Grid.xcresult from each invocation, as available.
+The independent Debug gate requires all 20 named tests and zero skips.

@@ -1,0 +1,33 @@
+name: A09 Release pilot
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pilot:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'test/a09-') || startsWith(github.head_ref, 'perf/')
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify ordered placements in Release
+        run: bash scripts/a09.sh oracle
+      - name: Measure 100 and 500 items
+        timeout-minutes: 15
+        run: bash scripts/a09.sh pilot
+      - name: Save settings, logs and test bundles
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: a09-release-${{ github.run_attempt }}
+          path: build/a09-results/
+          retention-days: 7
+          if-no-files-found: error

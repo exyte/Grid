@@ -12,8 +12,9 @@ case "${1:-}" in
   *) echo "Usage: $0 oracle|pilot|large" >&2; exit 2 ;;
 esac
 command -v xcodebuild >/dev/null || { echo "Requires macOS with Xcode" >&2; exit 1; }
-mkdir -p build
-out=$(mktemp -d "$PWD/build/a09.XXXXXX")
+mkdir -p build/a09-results
+out=$(mktemp -d "$PWD/build/a09-results/$1.XXXXXX")
+derived=$(mktemp -d "$PWD/build/a09-derived.XXXXXX")
 echo "Results: $out"
 {
   git rev-parse HEAD
@@ -23,7 +24,7 @@ echo "Results: $out"
   swift --version
   xcrun simctl list runtimes
 } 2>&1 | tee "$out/environment.log"
-args=(-derivedDataPath "$out-derived" -project Grid.xcodeproj -scheme Grid -configuration Release
+args=(-derivedDataPath "$derived" -project Grid.xcodeproj -scheme Grid -configuration Release
       -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2'
       ENABLE_TESTABILITY=YES "SWIFT_ACTIVE_COMPILATION_CONDITIONS=$flags")
 xcodebuild "${args[@]}" -showBuildSettings > "$out/settings.log"

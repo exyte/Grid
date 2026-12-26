@@ -134,6 +134,8 @@ Grid(colorModels, id: \.self, tracks: 3) {
 }
 ```
 
+With `Identifiable` or an explicit `id:`, use a stable, unique key for each model so its cell IDs survive reordering and insertion. `Grid` distinguishes repeated keys by order of appearance, so swapping duplicates may change which model a cell ID refers to. Nested keys must be unique within each parent. Unnamed siblings use their local order, so adding or removing a conditional sibling can shift their IDs within that parent.
+
 ------------
 
 ### 2. Containers

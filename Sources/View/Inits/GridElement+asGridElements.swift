@@ -8,8 +8,42 @@
 
 import SwiftUI
 
+private struct GridCellID: Hashable {
+  enum Child: Hashable {
+    case sibling(Int)
+    case nested(AnyHashable)
+  }
+
+  let modelID: AnyHashable
+  let keyPath: AnyKeyPath?
+  let occurrence: Int
+  let child: Child
+}
+
 extension Array where Element == GridElement {
-  func asGridElements<T: Hashable>(index: inout Int, baseHash: T?) -> [GridElement] {
+  func asGridElements(
+    modelID: AnyHashable,
+    keyPath: AnyKeyPath? = nil,
+    occurrences: inout [AnyHashable: Int]
+  ) -> [GridElement] {
+    // Count parents once, regardless of how many children each one emits.
+    let occurrence = occurrences[modelID, default: 0]
+    occurrences[modelID] = occurrence + 1
+    var sibling = 0
+    return map { element in
+      let child: GridCellID.Child
+      if let nestedID = element.id {
+        child = .nested(nestedID)
+      } else {
+        child = .sibling(sibling)
+        sibling += 1
+      }
+      let id = GridCellID(modelID: modelID, keyPath: keyPath, occurrence: occurrence, child: child)
+      return GridElement(element.view, id: id)
+    }
+  }
+
+  private func asGridElements<T: Hashable>(index: inout Int, baseHash: T?) -> [GridElement] {
     let containerItems: [GridElement] =
       map {
         let gridHash: AnyHashable

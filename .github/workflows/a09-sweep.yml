@@ -1,0 +1,76 @@
+name: A09 small-grid sweep
+
+on:
+  pull_request:
+    branches: [test/a09-release-oracle]
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    if: github.head_ref == 'perf/a09-occupancy-set' && contains(github.event.pull_request.body, '[a09-sweep]')
+    strategy:
+      fail-fast: false
+      matrix:
+        order: [ABBA, BAAB]
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      ORDER: ${{ matrix.order }}
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      BASE: b56e3cdbc8c197bec450b12f598a5c749a3bcae5
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.BASE }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          path: head
+          persist-credentials: false
+      - name: Verify revisions and identical harness
+        run: |
+          test "$(git -C base rev-parse HEAD)" = "$BASE"
+          test "$(git -C head rev-parse HEAD)" = "$HEAD_SHA"
+          for file in Tests/A09Tests.swift scripts/a09.sh scripts/check-a09.py; do
+            cmp "base/$file" "head/$file"
+          done
+      - name: Measure in four fresh Release processes
+        shell: bash
+        run: |
+          for variant in base head; do
+            git -C "$variant" apply ../head/scripts/a09-sweep.patch
+            # Only replace the pilot-specific log checker in this disposable runner.
+            sed 's@python3 scripts/check-a09.py "$1"@python3 ../head/scripts/check-a09-sweep.py --selective@' \
+              "$variant/scripts/a09.sh" > "$variant/scripts/sweep.sh"
+          done
+          cmp base/Tests/A09Tests.swift head/Tests/A09Tests.swift
+          mkdir results
+          for i in 0 1 2 3; do
+            variant=base
+            if [[ ${ORDER:i:1} == B ]]; then variant=head; fi
+            echo "Sweep trial $i $variant"
+            bash "$variant/scripts/sweep.sh" pilot > "results/$i.log" 2>&1 || {
+              tail -60 "results/$i.log"
+              exit 1
+            }
+            mv "$variant"/build/a09-results/pilot.* "results/$i"
+            grep '^Sweep row ' "results/$i.log"
+            grep '^Placement ' "results/$i/xctest.log" > "results/$i.txt"
+            cmp results/0.txt "results/$i.txt"
+            tail -n +2 "results/$i/environment.log" > "results/$i.env"
+            cmp results/0.env "results/$i.env"
+            cat "results/$i/environment.log"
+          done
+          shasum -a 256 results/*.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: a09-sweep-${{ matrix.order }}-${{ github.run_attempt }}
+          path: results/
+          retention-days: 7
+          if-no-files-found: error

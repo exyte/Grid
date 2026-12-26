@@ -1,0 +1,50 @@
+--- a/Tests/A09Tests.swift
++++ b/Tests/A09Tests.swift
+@@ -9,6 +9,6 @@
+     case unit, mixed
+
+-    func task(_ count: Int, _ flow: GridFlow, _ packing: GridPacking) -> ArrangingTask {
+-        var seed: UInt32 = 42
++    func task(_ count: Int, _ flow: GridFlow, _ packing: GridPacking, seed initial: UInt32 = 42) -> ArrangingTask {
++        var seed = initial
+         let spans: [GridSpan] = [[1, 1], [2, 1], [1, 2], [2, 2]]
+         let items = (0..<count).map { ordinal -> ArrangementInfo in
+@@ -143,6 +143,7 @@
+ final class A09Bench: XCTestCase {
+     func testPilot() {
+-        run(100)
+-        run(500)
++        for count in [25, 50, 100, 249, 250, 251, 300, 500] {
++            run(count)
++        }
+     }
+
+@@ -151,9 +152,10 @@
+     #endif
+
+     private func run(_ count: Int) {
+         let arranger = A09Arranger()
+         for workload in [Workload.unit, .mixed] {
+             for packing in [GridPacking.sparse, .dense] {
+-                let task = workload.task(count, .rows, packing)
++                let seed: UInt32 = workload == .unit ? 42 : 941
++                let task = workload.task(count, .rows, packing, seed: seed)
+                 XCTAssertEqual(task.itemsInfo.count, count)
+                 let warmup = arranger.arrange(task: task)
+@@ -161,5 +163,5 @@
+                 XCTAssertEqual(warmup.items.map { $0.gridElement.id }, task.itemsInfo.map { $0.gridElement.id })
+                 XCTAssertEqual(warmup.items.map { $0.span }, task.itemsInfo.map { $0.span })
+-                let label = "n=\(count) workload=\(workload.rawValue) packing=\(packing)"
++                let label = "seed=\(seed) n=\(count) workload=\(workload.rawValue) packing=\(packing)"
+                 var samples = [Int64]()
+                 for index in 0..<5 {
+@@ -173,4 +175,9 @@
+                 let median = samples.sorted()[2]
+                 let mad = samples.map { abs($0 - median) }.sorted()[2]
++                print("Placement grid", label, warmup.columnsCount, warmup.rowsCount)
++                for item in warmup.items {
++                    print("Placement item", item.gridElement.id!.base as! Int,
++                          item.startIndex.column, item.startIndex.row, item.endIndex.column, item.endIndex.row)
++                }
+                 print("A09 summary \(label) median_ns=\(median) mad_ns=\(mad)")
+             }

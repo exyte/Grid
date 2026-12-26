@@ -123,3 +123,50 @@ class ArrangingTest: XCTestCase {
         }
     }
 }
+
+extension ArrangingTest {
+    func testOccupancySelection() {
+        let item = arrangementsInfo[0]
+        for count in [25, 100, 249, 250, 251, 500] {
+            var task = ArrangingTask(itemsInfo: Array(repeating: item, count: count),
+                                     tracks: 4, flow: .rows, packing: .sparse)
+            XCTAssertFalse(task.usesHashedOccupancy)
+            task.packing = .dense
+            XCTAssertEqual(task.usesHashedOccupancy, [250, 251, 500].contains(count))
+        }
+    }
+
+    func testLargeGridStartsAndSpans() {
+        for flow in [GridFlow.rows, .columns] {
+            let rows = flow == .rows
+            func point(_ x: Int, _ y: Int) -> GridIndex { rows ? [x, y] : [y, x] }
+            var items = (0..<250).map {
+                ArrangementInfo(gridElement: GridElement(EmptyView(), id: AnyHashable($0)),
+                                start: .default, span: [1, 1])
+            }
+            items[0].start = [0, 0]
+            items[0].span = rows ? [7, 3] : [3, 7]
+            items[1].start = [0, 0] // Collides and becomes the first automatic item.
+            items[2].start = rows ? [0, nil] : [nil, 0]
+            items[2].span = rows ? [5, 2] : [2, 5]
+            items[3].start = rows ? [nil, 5] : [5, nil]
+            items[3].span = rows ? [5, 1] : [1, 5]
+
+            // Three frozen placements fill six tracks. The other 247 span one cell each.
+            let ids = [0, 2, 3, 1] + Array(4..<250)
+            for packing in [GridPacking.sparse, .dense] {
+                let task = ArrangingTask(itemsInfo: items, tracks: 5, flow: flow, packing: packing)
+                let result = arranger.arrange(task: task)
+                XCTAssertEqual(result.columnsCount, rows ? 5 : 56)
+                XCTAssertEqual(result.rowsCount, rows ? 56 : 5)
+                XCTAssertEqual(result.items.map { $0.gridElement.id }, ids.map { Optional(AnyHashable($0)) })
+                XCTAssertEqual(result.items.prefix(3).map { $0.startIndex }, [point(0, 0), point(0, 3), point(0, 5)])
+                XCTAssertEqual(result.items.prefix(3).map { $0.endIndex }, [point(4, 2), point(4, 4), point(4, 5)])
+                for (index, item) in result.items.dropFirst(3).enumerated() {
+                    XCTAssertEqual(item.startIndex, point(index % 5, 6 + index / 5))
+                    XCTAssertEqual(item.endIndex, item.startIndex)
+                }
+            }
+        }
+    }
+}

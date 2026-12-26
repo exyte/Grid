@@ -19,7 +19,10 @@ Each XCTest wall-clock sample times one `arranger.arrange(task:)` call.
 The tests construct the task before entering `measure`, using row flow,
 default starts and four equal fractional tracks. Only packing varies.
 
-## Observations
+## Historical measurements on the CI baseline
+
+The RED and timing runs used the original baseline from #49
+(`0d7935931d415f03eacbcdf7aaab3158bac16943`), before A03 and A01.
 
 [macOS CI](https://github.com/exyte/Grid/actions/runs/51915378897/job/160509935378)
 tested PR head `c91e0974cf13b061bd1da5696eb624fca5937976` via merge
@@ -40,3 +43,14 @@ The regression and both benchmarks passed. Across the suite, six tests
 passed, five existing positioning tests failed (column stages 1–3 and row
 stages 1–2), and none were skipped. The discovery check and Swift package
 build passed. The job failed because of the positioning assertions.
+
+## Combined suite
+
+[A02](https://github.com/exyte/Grid/pull/52) now builds on
+[A01](https://github.com/exyte/Grid/pull/51) at
+`7bdc4cb473d53f5a38cf63bba689791a274d3f2f`, which includes the
+[A03 positioning tests](https://github.com/exyte/Grid/pull/53).
+The [A01 run](https://github.com/exyte/Grid/actions/runs/51917649821)
+passed 17 tests. A02 adds one fixture check for a total of 18.
+See the A02 pull request description for the combined run and its own
+100-item samples. The five failures above describe the earlier base.

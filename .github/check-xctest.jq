@@ -1,6 +1,7 @@
 # Read the summary followed by the test tree from xcresulttool.
 .[0] as $summary |
 [
+  "A10Tests/testOrderedFramesAndTotal",
   "A09Tests/testAutomatic",
   "A09Tests/testStartsAndCollisions",
   "ArrangingTest/testArrangementDensePerformance",

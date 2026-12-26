@@ -87,7 +87,10 @@ ExyteGrid.Grid(tracks: 3, spacing: 0) {
 [partial starts](https://github.com/exyte/Grid/blob/8d88c0d39a086fbcb9b4fe3cfe0627e03e08a4b0/Sources/GridLayoutMath/LayoutArranging.swift#L139-L143). The [inclusive end](https://github.com/exyte/Grid/blob/8d88c0d39a086fbcb9b4fe3cfe0627e03e08a4b0/Sources/Models/ArrangedItem.swift#L32-L35)
 is 3, leaving [positioning](https://github.com/exyte/Grid/blob/8d88c0d39a086fbcb9b4fe3cfe0627e03e08a4b0/Sources/GridLayoutMath/LayoutPositioning.swift#L124-L130) with a range of 2...3 for indices 0...2.
 
-**Red.** Assert the fixed end is below the track count before slicing. Host the example and transpose it for column flow.
+**Red.** Test arrangement alone for both flows. Before calling `reposition` in an integration test, guard that
+every fixed range satisfies `0 <= start && start <= end && end < tracks.count`. On failure, call `XCTFail`
+and return immediately. `XCTAssertLessThan` alone lets execution continue into the invalid slice.
+Host the example and its column-flow transpose only after the boundary checks pass.
 **Green.** Apply the agreed boundary rule consistently, preferably clipping to one remaining track here.
 Verify both packing modes and both content modes through arrangement and positioning.
 
@@ -162,7 +165,17 @@ Include spacing and span examples from [44](https://github.com/exyte/Grid/issues
 For unit cells, each insertion can visit all earlier cells with progressively longer scans, giving cubic work overall.
 See [issue 21](https://github.com/exyte/Grid/issues/21).
 
-**Red.** Measure 100, 500 and 1,000 unit and mixed-span items with caches off, comparing dense and sparse.
+**Red.** Use row flow, four equal fractional columns, automatic starts and caches off. For each of 100, 500 and
+1,000 items, compare dense and sparse packing on identical inputs. Run one all-1×1 fixture and one mixed fixture.
+For each mixed fixture reset a 32-bit unsigned seed to 42. Before each item, compute
+`seed = (1664525 * seed + 1013904223) mod 2^32`. Map the top two bits 00, 01, 10 and 11 to column × row spans
+1×1, 2×1, 1×2 and 2×2 respectively (equal probability). Generate fixtures outside the timed section.
+
+Separately, count individual index equality comparisons inside the baseline occupancy scan for dense unit spans.
+With `i` cells occupied, successful probes cost `1 + ... + i` comparisons and the final miss costs `i`.
+Assert the count across `n` insertions equals the sum of `i * (i + 1) / 2 + i` for `i` from 0 through `n - 1`.
+This is a theoretical baseline for the current linear scan. Run the counter independently of wall-clock measurements.
+
 **Green.** Compare indexed occupancy against the budget and verify identical placement, including conflicts and holes.
 
 ### A10 — Avoid repeated lookups and prefix scans

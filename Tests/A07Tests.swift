@@ -75,12 +75,15 @@ private struct Sample: CustomStringConvertible {
 private final class Harness {
     let proposal = Proposal()
     let flow: GridFlow
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 360, height: 360))
     let host: UIHostingController<Fixture>
 
     init(_ flow: GridFlow, external: Bool = false) {
         self.flow = flow
         host = UIHostingController(rootView: Fixture(proposal: proposal, flow: flow, external: external))
-        host.view.frame = CGRect(x: 0, y: 0, width: 360, height: 360)
+        window.rootViewController = host
+        window.isHidden = false
+        window.layoutIfNeeded()
     }
 
     func sample(_ length: CGFloat) async throws -> Sample {
@@ -105,6 +108,7 @@ private final class Harness {
                 return result
             }
         } while ProcessInfo.processInfo.systemUptime < deadline
+        print("A07 timeout for \(flow) \(expected): \(previous)")
         throw NSError(domain: "A07", code: 1, userInfo: [
             NSLocalizedDescriptionKey: "Layout did not settle for \(flow) \(expected): \(previous)"
         ])
@@ -117,6 +121,7 @@ final class A07Tests: XCTestCase {
 
     @MainActor private func checkResize(_ flow: GridFlow) async throws {
         let harness = Harness(flow)
+        defer { harness.window.isHidden = true }
         let initial = try await harness.sample(300)
         XCTAssertEqual(initial.grid, initial.parent, initial.description)
         XCTAssertEqual(initial.pitch, 150, accuracy: 0.5, initial.description)
@@ -130,7 +135,9 @@ final class A07Tests: XCTestCase {
 
     @MainActor func testExternalScrollView() async throws {
         for flow in [GridFlow.rows, .columns] {
-            let result = try await Harness(flow, external: true).sample(300)
+            let harness = Harness(flow, external: true)
+            defer { harness.window.isHidden = true }
+            let result = try await harness.sample(300)
             XCTAssertEqual(result.grid, flow == .rows ? CGSize(width: 120, height: 80)
                                                       : CGSize(width: 80, height: 120), result.description)
             XCTAssertEqual(result.pitch, 40, accuracy: 0.5, result.description)

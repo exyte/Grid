@@ -131,6 +131,18 @@ final class A07Tests: XCTestCase {
         let trace = "initial \(initial), small \(small), restored \(restored)"
         XCTAssertEqual(restored.grid, restored.parent, trace)
         XCTAssertEqual(restored.pitch, 150, accuracy: 0.5, trace)
+
+        // Keep the same host through an ordinary resize and a second fallback cycle.
+        for length: CGFloat in [240, 12, 180] {
+            let next = try await harness.sample(length)
+            if length == 12 {
+                XCTAssertEqual(next.grid, small.grid, next.description)
+                XCTAssertEqual(next.pitch, small.pitch, accuracy: 0.5, next.description)
+            } else {
+                XCTAssertEqual(next.grid, next.parent, next.description)
+                XCTAssertEqual(next.pitch, length / 2, accuracy: 0.5, next.description)
+            }
+        }
     }
 
     @MainActor func testExternalScrollView() async throws {

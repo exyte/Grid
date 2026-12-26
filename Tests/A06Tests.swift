@@ -1,4 +1,5 @@
 import struct SwiftUI.Text
+import protocol SwiftUI.View
 import XCTest
 @testable import Grid
 
@@ -45,6 +46,58 @@ final class A06Tests: XCTestCase {
                 }
             }.itemsBuilder()
         }
+    }
+
+    private struct Key: Hashable {
+        let value: Int
+        func hash(into hasher: inout Hasher) { hasher.combine(0) }
+    }
+
+    private struct Row {
+        let primary: Key
+        let alternate: Key
+    }
+
+    @MainActor
+    func testExplicitKeyUsesEqualityAndKeyPath() throws {
+        let rows = [1, 2].map { Row(primary: Key(value: $0), alternate: Key(value: $0)) }
+        let cells = Grid(rows, id: \.primary) { _ in Text("Cell").id(0) }.itemsBuilder()
+        let alternate = Grid(rows, id: \.alternate) { _ in Text("Cell").id(0) }.itemsBuilder()
+        XCTAssertEqual(Set(cells).count, 2)
+        XCTAssertNotEqual(try XCTUnwrap(cells.first?.id), try XCTUnwrap(alternate.first?.id))
+    }
+
+    @MainActor
+    func testNestedKeysFollowChildOrderAlongsidePlainCell() throws {
+        let parents = [Model(id: "A"), Model(id: "B")]
+        func build(_ keys: [Int]) throws -> [AnyHashable] {
+            try Grid(parents, id: \.id) { model in
+                Text(model.id)
+                GridGroup(keys, id: \.self) { key in Text(String(key)) }
+            }.itemsBuilder().map { try XCTUnwrap($0.id) }
+        }
+        let before = try build([0, 1])
+        let after = try build([1, 0])
+        XCTAssertEqual(Set(before).count, 6)
+        XCTAssertEqual(after.count, 6)
+        for start in [0, 3] {
+            let group = before.dropFirst(start).prefix(3)
+            XCTAssertEqual(Array(after.dropFirst(start).prefix(3)),
+                           Array(group.prefix(1)) + Array(group.dropFirst().reversed()))
+        }
+    }
+
+    @MainActor
+    func testRangeKeepsGlobalPositionsAcrossLowerBoundChanges() throws {
+        func ids(_ range: Range<Int>) throws -> [AnyHashable] {
+            try Grid(range) { index in
+                Text(String(index))
+                Text("Detail")
+            }.itemsBuilder().map { try XCTUnwrap($0.id) }
+        }
+        let original = try ids(0..<2)
+        XCTAssertEqual(Set(original).count, 4)
+        XCTAssertEqual(try ids(5..<7), original)
     }
 
     @MainActor

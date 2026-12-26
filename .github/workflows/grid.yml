@@ -1,0 +1,56 @@
+name: Grid on macOS
+
+on:
+  push:
+    branches: [master, ci/macos-baseline]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  grid:
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Record environment
+        run: |
+          mkdir -p results
+          {
+            git rev-parse HEAD
+            sw_vers
+            uname -m
+            xcodebuild -version
+            swift --version
+            xcrun simctl list runtimes
+          } 2>&1 | tee results/environment.log
+
+      - name: Run GridTests
+        run: |
+          xcodebuild test -project Grid.xcodeproj -scheme Grid -configuration Debug \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
+            -parallel-testing-enabled NO -resultBundlePath results/Grid.xcresult \
+            2>&1 | tee results/xctest.log
+          grep -Eq 'Executed [1-9][0-9]* tests?,' results/xctest.log
+
+      - name: Build Swift package
+        if: ${{ !cancelled() }}
+        run: swift build 2>&1 | tee results/swift-build.log
+
+      - name: Save logs and test bundle
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grid-${{ github.run_attempt }}
+          path: results/
+          retention-days: 7

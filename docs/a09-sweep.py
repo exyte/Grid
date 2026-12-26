@@ -1,4 +1,5 @@
-"""Recheck all A09 sweep medians and print paired Set minus array deltas in µs."""
+"""Recheck all A09 sweep medians and print paired candidate minus array deltas in µs."""
+import argparse
 import csv
 from pathlib import Path
 from statistics import median
@@ -9,13 +10,25 @@ def require(condition, context):
         raise SystemExit(f"Invalid sweep record: {context}")
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--selective", action="store_true")
+args = parser.parse_args()
+if args.selective:
+    sizes = (25, 50, 100, 249, 250, 251, 300, 500)
+    fixtures = ((42, "unit"), (941, "mixed"))
+    filename = "a09-selective.csv"
+else:
+    sizes = (10, 25, 50, 100, 250, 500)
+    fixtures = ((42, "unit"), (42, "mixed"), (2026, "mixed"))
+    filename = "a09-sweep.csv"
+
 cases = [(str(n), str(seed), workload, packing)
-         for n in (10, 25, 50, 100, 250, 500)
-         for seed, workload in ((42, "unit"), (42, "mixed"), (2026, "mixed"))
+         for n in sizes
+         for seed, workload in fixtures
          for packing in ("sparse", "dense")]
 orders = ("ABBA", "BAAB")
 times = {}
-with Path(__file__).with_name("a09-sweep.csv").open() as source:
+with Path(__file__).with_name(filename).open() as source:
     rows = csv.reader(source)
     next(rows)
     for order in orders:
@@ -43,5 +56,6 @@ for case in cases:
             changes.append(f"{delta / 1000:+.3f}")
             if delta > 100000 or (5 * delta > base and delta > 50000):
                 breaches += 1
-    count = str(breaches) if int(case[0]) <= 100 else "–"
+    checked = (int(case[0]) < 250 or case[3] == "sparse") if args.selective else int(case[0]) <= 100
+    count = str(breaches) if checked else "–"
     print("| " + " | ".join((*case, *changes, count)) + " |")

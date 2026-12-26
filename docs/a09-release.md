@@ -90,3 +90,5 @@ The independent Debug gate requires all 20 named tests and zero skips.
 See [paired evidence and follow-up criteria](a09-paired.md) for PR #56.
 
 See [small-grid follow-up](a09-sweep.md) for the two-host experiment, raw CSV and unresolved small-input risks.
+
+The [selective candidate](a09-selective.md) supersedes unconditional Set. Review the 249-item array risk before adoption.

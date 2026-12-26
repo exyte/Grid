@@ -1,16 +1,26 @@
 # Read the summary followed by the test tree from xcresulttool.
 .[0] as $summary |
 [
+  "A09Tests/testAutomatic",
+  "A09Tests/testStartsAndCollisions",
   "ArrangingTest/testArrangementDensePerformance",
   "ArrangingTest/testArrangementDenseRows",
   "ArrangingTest/testArrangementSparsePerformance",
   "ArrangingTest/testArrangementSparseRows",
+  "ArrangingTest/testPerformanceTaskUsesAll100PerformanceElements",
   "ArrangingWithStartsTest/testArrangementDenseRows",
+  "ExplicitStartSpanTests/testCollisionOnLastTrackRestoresFullSpanForAutomaticPlacement",
+  "ExplicitStartSpanTests/testExplicitSpanEndingExactlyOnLastTrackStaysIntact",
+  "ExplicitStartSpanTests/testExplicitStartClipsSpanLikePartialStartOnLastTrack",
+  "ExplicitStartSpanTests/testPositioningOnLastTrack",
   "PositionColumnScrollTest/testScrollModeColumnsFlowStage1",
   "PositionColumnScrollTest/testScrollModeColumnsFlowStage2",
   "PositionColumnScrollTest/testScrollModeColumnsFlowStage3",
   "PositionRowsScrollTest/testScrollModeColumnsFlowStage1",
-  "PositionRowsScrollTest/testScrollModeColumnsFlowStage2"
+  "PositionRowsScrollTest/testScrollModeColumnsFlowStage2",
+  "ScrollPositioningContractTest/testOverlappingColumnSpans",
+  "ScrollPositioningContractTest/testOverlappingRowSpans",
+  "ScrollPositioningContractTest/testSharedPixelEdges"
 ] as $required |
 [
   .[1].testNodes[] | recurse(.children[]?) |

@@ -254,3 +254,48 @@ final class ScrollPositioningContractTest: XCTestCase {
         }
     }
 }
+
+final class FixedTrackPositioningTest: XCTestCase {
+    private struct Positioner: LayoutPositioning {}
+
+    func testSpanningItemPreservesPointColumnWidths() throws {
+        try checkPointTracks(flow: .rows)
+    }
+
+    func testSpanningItemPreservesPointRowHeights() throws {
+        try checkPointTracks(flow: .columns)
+    }
+
+    private func checkPointTracks(flow: GridFlow) throws {
+        func cell(_ fixed: Int, _ growing: Int) -> GridIndex {
+            flow == .rows ? [fixed, growing] : [growing, fixed]
+        }
+
+        let elements = (0..<3).map { GridElement(AnyView(EmptyView()), id: AnyHashable($0)) }
+        let cells = [
+            ArrangedItem(gridElement: elements[0], startIndex: cell(0, 0), endIndex: cell(1, 0)),
+            ArrangedItem(gridElement: elements[1], startIndex: cell(0, 1), endIndex: cell(0, 1)),
+            ArrangedItem(gridElement: elements[2], startIndex: cell(1, 1), endIndex: cell(1, 1))
+        ]
+        let items = elements.indices.map { index -> PositionedItem in
+            let length: CGFloat = index == 0 ? 200 : 10
+            let size = flow == .rows ? CGSize(width: length, height: 10) : CGSize(width: 10, height: length)
+            return PositionedItem(bounds: CGRect(origin: .zero, size: size), gridElement: elements[index])
+        }
+
+        for mode in [GridContentMode.scroll, .fill] {
+            let task = PositioningTask(items: items,
+                                       arrangement: LayoutArrangement(columnsCount: 2, rowsCount: 2, items: cells),
+                                       boundingSize: CGSize(width: 200, height: 200),
+                                       tracks: [.pt(50), .pt(50)], contentMode: mode, flow: flow)
+            let layout = Positioner().reposition(task)
+
+            // Measure each track independently of how the spanning item overflows.
+            for (track, element) in elements.dropFirst().enumerated() {
+                let bounds = try XCTUnwrap(layout[element]).bounds
+                XCTAssertEqual(flow == .rows ? bounds.width : bounds.height, 50,
+                               "\(mode) track \(track) must retain .pt(50)")
+            }
+        }
+    }
+}

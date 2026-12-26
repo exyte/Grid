@@ -232,20 +232,25 @@ final class ScrollPositioningContractTest: XCTestCase {
             ArrangedItem(gridElement: elements[3], startIndex: cell(1, 0), endIndex: cell(1, 1)),
             ArrangedItem(gridElement: elements[4], startIndex: cell(2, 1), endIndex: cell(2, 2))
         ]
-        let task = PositioningTask(items: items,
-                                   arrangement: LayoutArrangement(columnsCount: 3, rowsCount: 3, items: cells),
-                                   boundingSize: CGSize(width: 30, height: 30),
-                                   tracks: [.fr(1), .fr(1), .fr(1)], contentMode: .scroll, flow: flow)
-        let layout = Positioner().reposition(task)
+        // Reverse only the span proposals. The larger share must win in either order.
+        var reversedSpans = cells
+        reversedSpans.swapAt(3, 4)
+        for arrangementItems in [cells, reversedSpans] {
+            let task = PositioningTask(items: items,
+                                       arrangement: LayoutArrangement(columnsCount: 3, rowsCount: 3, items: arrangementItems),
+                                       boundingSize: CGSize(width: 30, height: 30),
+                                       tracks: [.fr(1), .fr(1), .fr(1)], contentMode: .scroll, flow: flow)
+            let layout = Positioner().reposition(task)
 
-        // Shares 60 and 70 leave 80 intact and raise the shared track to 70.
-        // Centering shifts the 10, 20 and 120 point items by 30, 25 and 15.
-        XCTAssertEqual(layout.items.map(\.bounds), [
-            frame(0, 0, 80), frame(0, 110, 70), frame(0, 175, 70),
-            frame(10, 15, 150), frame(20, 80, 140)
-        ])
-        XCTAssertEqual(layout.totalSize, flow == .rows
-            ? CGSize(width: 30, height: 220)
-            : CGSize(width: 220, height: 30))
+            // Shares 60 and 70 leave 80 intact and raise the shared track to 70.
+            // Centering shifts the 10, 20 and 120 point items by 30, 25 and 15.
+            XCTAssertEqual(layout.items.map(\.bounds), [
+                frame(0, 0, 80), frame(0, 110, 70), frame(0, 175, 70),
+                frame(10, 15, 150), frame(20, 80, 140)
+            ])
+            XCTAssertEqual(layout.totalSize, flow == .rows
+                ? CGSize(width: 30, height: 220)
+                : CGSize(width: 220, height: 30))
+        }
     }
 }

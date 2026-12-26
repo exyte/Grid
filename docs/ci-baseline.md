@@ -60,7 +60,19 @@ The job failed and [uploaded the results](https://github.com/exyte/Grid/actions/
 | PositionColumnScrollTest | Stage1, Stage2, Stage3 | 68, 116, 164 |
 | PositionRowsScrollTest | Stage1, Stage2 | 69, 117 |
 
-All values below are microseconds per call, converted from the logged
+[PR run 51912207937](https://github.com/exyte/Grid/actions/runs/51912207937)
+tested the synthetic merge commit `9808eed9d5ef1db9dca7e0a66e33bf18d2212f9c`.
+All ten methods ran, with five passes, the same five failures and zero
+skips. SwiftPM succeeded. The [artifact](https://github.com/exyte/Grid/actions/runs/51912207937/artifacts/17898342562)
+has a seven-day retention period.
+
+CI runs on pull requests to any base and pushes to master. A separate
+step reads the xcresulttool summary and test tree even after XCTest
+fails. It requires all ten original methods to have passed or failed
+and zero skipped tests across the run. Additional methods are welcome.
+The xcodebuild step independently determines test success.
+
+All values below from push run 51911510867 are microseconds per call, converted from the logged
 XCTest seconds. The mean includes all ten samples. The median averages
 the fifth and sixth sorted values.
 

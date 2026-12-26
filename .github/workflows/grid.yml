@@ -41,7 +41,13 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.2' \
             -parallel-testing-enabled NO -resultBundlePath results/Grid.xcresult \
             2>&1 | tee results/xctest.log
-          grep -Eq 'Executed [1-9][0-9]* tests?,' results/xctest.log
+
+      - name: Verify XCTest discovery and skips
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool get test-results summary --path results/Grid.xcresult > results/summary.json
+          xcrun xcresulttool get test-results tests --path results/Grid.xcresult > results/tests.json
+          jq -ers -f .github/check-xctest.jq results/summary.json results/tests.json
 
       - name: Build Swift package
         if: ${{ !cancelled() }}

@@ -2,7 +2,7 @@ name: Grid on macOS
 
 on:
   push:
-    branches: [master, ci/macos-baseline]
+    branches: [master]
   pull_request:
     branches: [master]
 
@@ -33,6 +33,7 @@ jobs:
             xcodebuild -version
             swift --version
             xcrun simctl list runtimes
+            xcrun simctl list devices available
           } 2>&1 | tee results/environment.log
 
       - name: Run GridTests

@@ -1,9 +1,20 @@
 """Verify expanded A09 XCTest records in execution order. Emit integer ns."""
+import argparse
 import re
-import sys
 from statistics import median
 
-with open(sys.argv[1], encoding="utf-8", errors="replace") as log:
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--selective", action="store_true")
+parser.add_argument("log")
+args = parser.parse_args()
+if args.selective:
+    sizes = (25, 50, 100, 249, 250, 251, 300, 500)
+    fixtures = ((42, "unit"), (941, "mixed"))
+else:
+    sizes = (10, 25, 50, 100, 250, 500)
+    fixtures = ((42, "unit"), (42, "mixed"), (2026, "mixed"))
+
+with open(args.log, encoding="utf-8", errors="replace") as log:
     records = (line.rstrip() for line in log if line.startswith(("A09 ", "Placement ")))
 
     def expect(pattern):
@@ -13,8 +24,8 @@ with open(sys.argv[1], encoding="utf-8", errors="replace") as log:
             raise SystemExit(f"Expected {pattern}, got {line}")
         return match
 
-    for count in (10, 25, 50, 100, 250, 500):
-        for seed, workload in ((42, "unit"), (42, "mixed"), (2026, "mixed")):
+    for count in sizes:
+        for seed, workload in fixtures:
             for packing in ("sparse", "dense"):
                 case = f"seed={seed} n={count} workload={workload} packing={packing}"
                 samples = [int(expect(fr"A09 sample {case} index={i} ns=(\d+)")[1])

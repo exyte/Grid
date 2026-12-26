@@ -40,11 +40,11 @@ The expanded jobs each passed the same two oracles and extended pilot in each pr
 - [Debug](https://github.com/exyte/Grid/actions/runs/51924395503/job/160538920857) [archive](https://github.com/exyte/Grid/actions/runs/51924395503/artifacts/17902462993) SHA-256 `276be7a500f9ca21e65503e4a0e75037efe48dea16bdd32e3626b04f8f90e969`
 - [Standard Release](https://github.com/exyte/Grid/actions/runs/51924395454/job/160538920902) [archive](https://github.com/exyte/Grid/actions/runs/51924395454/artifacts/17903046857) SHA-256 `3a129cb483f12c2840b7de2f17aed1ba4a5294e0fdb151d7083a7b878d85f7e4`
 
-The [workflow](../.github/workflows/a09-sweep.yml) opts in via `[a09-sweep]` in the PR
+The [workflow](https://github.com/exyte/Grid/blob/c725654fb7c38836477b5bb3da1a026072a32913/.github/workflows/a09-sweep.yml) opts in via `[a09-sweep]` in the PR
 body on synchronization of this branch. Use two separate macos-15-arm64 hosted jobs
 (image 20261215.0602.1, macOS 15.8.3 24H241, Xcode 26.3 17C529, Swift 6.2.4,
 iPhone 17 simulator iOS 26.2 23C54). In each job check out A and B side by side.
-Apply [the same test patch](../scripts/a09-sweep.patch) to both disposable trees.
+Apply [the same test patch](https://github.com/exyte/Grid/blob/c725654fb7c38836477b5bb3da1a026072a32913/scripts/a09-sweep.patch) to both disposable trees.
 It adds sizes and seed 2026 for mixed spans and emits placements after each case.
 Unit spans are independent of seed. The timer, warmup, seed 42 generator, four
 tracks, row flow and assertions are unchanged. Each trial uses a fresh process and

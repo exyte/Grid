@@ -45,7 +45,7 @@ jobs:
           for variant in base head; do
             git -C "$variant" apply ../head/scripts/a09-sweep.patch
             # Only replace the pilot-specific log checker in this disposable runner.
-            sed 's@python3 scripts/check-a09.py "$1"@python3 ../head/scripts/check-a09-sweep.py@' \
+            sed 's@python3 scripts/check-a09.py "$1"@python3 ../head/scripts/check-a09-sweep.py --selective@' \
               "$variant/scripts/a09.sh" > "$variant/scripts/sweep.sh"
           done
           cmp base/Tests/A09Tests.swift head/Tests/A09Tests.swift

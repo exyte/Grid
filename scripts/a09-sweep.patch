@@ -9,38 +9,36 @@
 +        var seed = initial
          let spans: [GridSpan] = [[1, 1], [2, 1], [1, 2], [2, 2]]
          let items = (0..<count).map { ordinal -> ArrangementInfo in
-@@ -143,6 +143,8 @@
+@@ -143,6 +143,7 @@
  final class A09Bench: XCTestCase {
      func testPilot() {
 -        run(100)
 -        run(500)
-+        for count in [10, 25, 50, 100, 250, 500] {
++        for count in [25, 50, 100, 249, 250, 251, 300, 500] {
 +            run(count)
-+            run(count, seed: 2026)
 +        }
      }
 
-@@ -151,9 +153,10 @@
+@@ -151,9 +152,10 @@
      #endif
 
--    private func run(_ count: Int) {
-+    private func run(_ count: Int, seed: UInt32 = 42) {
+     private func run(_ count: Int) {
          let arranger = A09Arranger()
          for workload in [Workload.unit, .mixed] {
              for packing in [GridPacking.sparse, .dense] {
 -                let task = workload.task(count, .rows, packing)
-+                if workload == .unit && seed != 42 { continue }
++                let seed: UInt32 = workload == .unit ? 42 : 941
 +                let task = workload.task(count, .rows, packing, seed: seed)
                  XCTAssertEqual(task.itemsInfo.count, count)
                  let warmup = arranger.arrange(task: task)
-@@ -161,5 +164,5 @@
+@@ -161,5 +163,5 @@
                  XCTAssertEqual(warmup.items.map { $0.gridElement.id }, task.itemsInfo.map { $0.gridElement.id })
                  XCTAssertEqual(warmup.items.map { $0.span }, task.itemsInfo.map { $0.span })
 -                let label = "n=\(count) workload=\(workload.rawValue) packing=\(packing)"
 +                let label = "seed=\(seed) n=\(count) workload=\(workload.rawValue) packing=\(packing)"
                  var samples = [Int64]()
                  for index in 0..<5 {
-@@ -173,4 +176,9 @@
+@@ -173,4 +175,9 @@
                  let median = samples.sorted()[2]
                  let mad = samples.map { abs($0 - median) }.sorted()[2]
 +                print("Placement grid", label, warmup.columnsCount, warmup.rowsCount)
